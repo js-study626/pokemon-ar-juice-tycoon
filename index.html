@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>🍹 지우의 AR 포켓몬 주스 가게 v6 (직접 걷기 AR)</title>
+  <title>🍹 지우의 AR 포켓몬 주스 가게 v7</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
   <style>
@@ -86,7 +86,7 @@
         <a id="hubBackBtn" href="https://js-study626.github.io/ian-game-center/" class="text-xs font-bold px-2 py-1 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition whitespace-nowrap shrink-0">
           🏠 센터
         </a>
-        <span class="text-sm sm:text-base font-black tracking-tight truncate">🍹 AR 포켓몬 주스 가게</span>
+        <span id="shopNicknameTitle" class="text-sm sm:text-base font-black tracking-tight truncate">🌱 골목 작은 주스 가게</span>
         <span id="levelChip" class="text-xs font-black px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 whitespace-nowrap shrink-0">Lv.1</span>
       </div>
 
@@ -106,6 +106,9 @@
             <div id="repBar" class="h-full bg-emerald-500 transition-all duration-300" style="width:100%"></div>
           </div>
         </div>
+        <button onclick="openFridgeModal()" class="text-xs font-bold px-2 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-400/40 whitespace-nowrap shrink-0">
+          🧊 냉장고 <span id="fridgeCountText" class="tabular-nums">0</span>
+        </button>
         <button onclick="openMenuModal()" class="text-xs font-bold px-2 py-1 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] whitespace-nowrap shrink-0">
           📋 도감
         </button>
@@ -321,6 +324,20 @@
     </div>
   </div>
 
+  <!-- Refrigerator Stock Modal -->
+  <div id="fridgeModal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="w-full max-w-md rounded-2xl bg-[var(--card)] border border-sky-400/50 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--border)] bg-sky-500/10">
+        <span class="text-sm sm:text-base font-black text-sky-300">🧊 가게 냉장고 보관함</span>
+        <button onclick="closeFridgeModal()" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] whitespace-nowrap shrink-0">닫기 ✕</button>
+      </div>
+      <div id="fridgeList" class="p-4 grid grid-cols-3 gap-2.5 max-h-[60vh] overflow-y-auto"></div>
+      <div class="px-4 py-2.5 border-t border-[var(--border)] text-xs text-[var(--muted-foreground)] text-center">
+        💡 탐험하다 넘치게 잡은 과일은 냉장고에 보관돼 다음 주문 때 자동으로 꺼내 써요!
+      </div>
+    </div>
+  </div>
+
   <!-- Menu & Pokédex Modal -->
   <div id="menuModal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3">
     <div class="w-full max-w-lg rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-2xl overflow-hidden">
@@ -349,12 +366,22 @@
 
     const SAVE_KEY = 'ian_ar_juice_tycoon_v4';
 
-    // Level-Up Milestones & Progressive Difficulty (Kid-friendly, balanced pacing!)
+    // Level-Up Milestones, Shop Nickname Titles & Progressive Difficulty!
     const LEVEL_CONFIG = {
-      1: { nextGoal: 300,  fruitCount: 2, waitingCount: 1, waitSec: 55, ringSpeed: 1.05, fruitMoveSpeed: 0.0,  label: '루키 주스 가게' },
-      2: { nextGoal: 750,  fruitCount: 3, waitingCount: 2, waitSec: 50, ringSpeed: 1.4,  fruitMoveSpeed: 0.85, label: '인기 주스 가게' },
-      3: { nextGoal: 1400, fruitCount: 3, waitingCount: 3, waitSec: 45, ringSpeed: 1.75, fruitMoveSpeed: 1.35, label: '인기 폭발 주스 바' },
-      4: { nextGoal: 2400, fruitCount: 4, waitingCount: 3, waitSec: 40, ringSpeed: 2.1,  fruitMoveSpeed: 1.8,  label: '전설의 AR 주스 마스터' }
+      1: { nextGoal: 300,  fruitCount: 2, waitingCount: 1, waitSec: 55, ringSpeed: 1.05, fruitMoveSpeed: 0.0,  label: '🌱 골목 작은 주스 가게' },
+      2: { nextGoal: 750,  fruitCount: 3, waitingCount: 2, waitSec: 50, ringSpeed: 1.4,  fruitMoveSpeed: 0.85, label: '🔥 소문난 인기 주스 가게' },
+      3: { nextGoal: 1400, fruitCount: 3, waitingCount: 3, waitSec: 45, ringSpeed: 1.75, fruitMoveSpeed: 1.35, label: '⭐ 줄 서는 주스 맛집' },
+      4: { nextGoal: 2400, fruitCount: 4, waitingCount: 3, waitSec: 40, ringSpeed: 2.1,  fruitMoveSpeed: 1.8,  label: '👑 전설의 포켓몬 주스 명가' }
+    };
+
+    const JUICE_SKILLS = {
+      irontail:    { id: 'irontail',    name: '아이언테일', short: '자르기', icon: '⚔️', btnCls: 'bg-slate-700 text-white border border-white/25', msg: '⚔️ 아이언테일로 과일을 쫙쫙 썰었어요!' },
+      thunderbolt: { id: 'thunderbolt', name: '100만볼트',  short: '블렌딩', icon: '⚡', btnCls: 'bg-amber-400 text-slate-950', msg: '⚡ 100만볼트로 초고속 스파크 블렌딩!' },
+      watergun:    { id: 'watergun',    name: '물대포',     short: '믹싱',   icon: '💧', btnCls: 'bg-sky-500 text-white', msg: '💧 물대포로 시원하게 과즙을 섞었어요!' },
+      ember:       { id: 'ember',       name: '불꽃세례',   short: '시럽',   icon: '🔥', btnCls: 'bg-orange-500 text-white', msg: '🔥 불꽃세례로 달콤한 시럽을 졸였어요!' },
+      icewind:     { id: 'icewind',     name: '얼음바람',   short: '냉각',   icon: '❄️', btnCls: 'bg-cyan-400 text-slate-950', msg: '❄️ 얼음바람으로 아삭아삭 시원하게 마무리!' },
+      swift:       { id: 'swift',       name: '스피드스타', short: '휘핑',   icon: '✨', btnCls: 'bg-pink-400 text-slate-950', msg: '✨ 스피드스타로 부드러운 별빛 토핑 완성!' },
+      psychic:     { id: 'psychic',     name: '사이코키네시스', short: '염력', icon: '🔮', btnCls: 'bg-purple-500 text-white', msg: '🔮 사이코키네시스로 완벽하게 농축했어요!' }
     };
 
     const LEVEL_REWARDS = [
@@ -396,6 +423,21 @@
       playTone(659, 0.14, 'sine');
       setTimeout(() => playTone(880, 0.24, 'sine'), 130);
     }
+    // Juice Completion Fanfare + Cash Register Sale Chime ("띠링~ 짤랑짤랑!")
+    function playJuiceCompleteAndCashSfx() {
+      // 1) Sparkling completion fanfare arpeggio (C5-E5-G5-C6)
+      [523, 659, 784, 1046].forEach((f, idx) => {
+        setTimeout(() => playTone(f, 0.14, 'triangle', f * 1.04), idx * 85);
+      });
+      // 2) Bright Cash Register Bell ("띠링!") + Coin Jingle ("짤랑짤랑!")
+      setTimeout(() => {
+        playTone(1568, 0.32, 'sine', 1580);
+        playTone(3136, 0.22, 'sine');
+      }, 420);
+      setTimeout(() => playTone(1318, 0.12, 'triangle', 1760), 560);
+      setTimeout(() => playTone(1760, 0.14, 'triangle', 2093), 650);
+      setTimeout(() => playTone(2093, 0.22, 'sine', 2349), 740);
+    }
 
     const INGREDIENTS = {
       mango:      { id: 'mango',      name: '태양 망고',    emoji: '🥭', img: './assets/fruit_mango.png' },
@@ -417,6 +459,7 @@
         recipeName: '100만볼트 망고 오렌지 주스',
         storyLine: '피카피카! 오늘 모험하느라 전기가 다 떨어졌어… 상큼한 100만볼트 망고 오렌지 주스 한 잔 주세요!',
         baseNeeds: ['mango', 'orange', 'lemon', 'banana'],
+        recipeSteps: ['irontail', 'thunderbolt', 'icewind'],
         basePrice: 160,
         juiceImg: './assets/juice_yellow.png',
         juiceColor: '#fbbf24',
@@ -428,6 +471,7 @@
         recipeName: '물대포 포도 베리 쿨러',
         storyLine: '꼬북꼬북! 수영 연습하고 왔더니 목이 너무 말라요! 시원한 물대포 포도 베리 쿨러 주세요!',
         baseNeeds: ['grape', 'watermelon', 'apple', 'lemon'],
+        recipeSteps: ['irontail', 'watergun', 'icewind'],
         basePrice: 180,
         juiceImg: './assets/juice_purple.png',
         juiceColor: '#a855f7',
@@ -439,6 +483,7 @@
         recipeName: '눈꽃 딸기 체리 스무디',
         storyLine: '이브이~! 달콤하고 부드러운 주스가 먹고 싶어요! 눈꽃 딸기 체리 스무디 한 잔 부탁해요!',
         baseNeeds: ['strawberry', 'cherry', 'banana', 'apple'],
+        recipeSteps: ['irontail', 'swift', 'icewind'],
         basePrice: 200,
         juiceImg: './assets/juice_red.png',
         juiceColor: '#f43f5e',
@@ -450,6 +495,7 @@
         recipeName: '불꽃 수박 망고 에이드',
         storyLine: '파이파이! 꼬리 불꽃이 활활 타오르게 짜릿한 불꽃 수박 망고 에이드 한 잔 주세요!',
         baseNeeds: ['watermelon', 'mango', 'orange', 'strawberry'],
+        recipeSteps: ['irontail', 'ember', 'watergun'],
         basePrice: 220,
         juiceImg: './assets/juice_red.png',
         juiceColor: '#ef4444',
@@ -461,6 +507,7 @@
         recipeName: '전설의 황금 무지개 주스',
         storyLine: '반짝반짝 피카! 나는 특별한 황금 이로치 피카츄야! 최고의 무지개 주스를 만들어 주면 2배 코인을 줄게!',
         baseNeeds: ['mango', 'strawberry', 'grape', 'lemon'],
+        recipeSteps: ['irontail', 'thunderbolt', 'swift'],
         basePrice: 360,
         juiceImg: './assets/juice_yellow.png',
         juiceColor: '#facc15',
@@ -472,6 +519,7 @@
         recipeName: '사이코 포도 에스퍼 주스',
         storyLine: '후후… 최고의 주스 가게가 있다고 해서 직접 찾아왔다. 내 에스퍼 파워에 걸맞은 사이코 포도 주스를 만들어 보아라!',
         baseNeeds: ['grape', 'cherry', 'mango', 'strawberry'],
+        recipeSteps: ['psychic', 'thunderbolt', 'psychic'],
         basePrice: 420,
         juiceImg: './assets/juice_purple.png',
         juiceColor: '#9333ea',
@@ -485,7 +533,9 @@
       orderLocked: false,
       currentNeeds: ['mango', 'orange'],
       collected: [],
+      fridge: {}, // Extra caught fruits stored in refrigerator for future orders!
       blendSteps: 0,
+      recipeMistake: false,
       lastSkillText: '',
       level: 1,
       coins: 0,
@@ -710,12 +760,14 @@
         pool.push(pick);
       }
 
-      // Place each fruit at a distinct angle & distance (7m ~ 13m away from Ash's starting spot 0,0)
+      // Place each fruit at a distinct angle & distance (compact indoor range in real_ar mode!)
+      const isIndoorAR = state.moveMode === 'real_ar';
       const angleStep = (Math.PI * 2) / pool.length;
       pool.forEach((ingId, idx) => {
         const angle = idx * angleStep + (Math.random() * 0.55 - 0.27);
-        // First needed fruit slightly closer (~6.5-8m) so kids find one quickly and get hooked!
-        const radius = idx === 0 ? (6.8 + Math.random() * 1.4) : (8.5 + Math.random() * 4.2);
+        const radius = isIndoorAR
+          ? (idx === 0 ? (4.5 + Math.random() * 1.0) : (5.4 + Math.random() * 2.4))
+          : (idx === 0 ? (6.5 + Math.random() * 1.4) : (8.2 + Math.random() * 3.8));
         const fx = Math.cos(angle) * radius;
         const fz = Math.sin(angle) * radius;
         const isNeeded = state.currentNeeds.includes(ingId) && !state.collected.includes(ingId);
@@ -807,13 +859,13 @@
       if (world3d.lockedTarget === fruit) world3d.lockedTarget = null;
 
       const ing = INGREDIENTS[fruit.ingId];
-      if (!state.currentNeeds.includes(fruit.ingId)) {
-        playTone(290, 0.14, 'sine');
-        setBanner(`${ing.emoji} ${eunNeun(ing.name)} 이번 주문 재료가 아니에요! 황금빛 신호를 찾아보세요!`);
-        return;
-      }
-      if (state.collected.includes(fruit.ingId)) {
-        setBanner(`${ing.emoji} ${eunNeun(ing.name)} 이미 잡았어요!`);
+      // Extra or non-needed fruit? Save it straight into the Refrigerator for future orders!
+      if (!state.currentNeeds.includes(fruit.ingId) || state.collected.includes(fruit.ingId)) {
+        state.fridge[fruit.ingId] = (state.fridge[fruit.ingId] || 0) + 1;
+        writeSave();
+        updateHud();
+        playTone(540, 0.14, 'sine', 760);
+        setBanner(`🧊 ${ing.emoji} ${ing.name}을(를) 가게 냉장고에 저장했어요! (보관 ${state.fridge[fruit.ingId]}개)`);
         return;
       }
 
@@ -822,12 +874,14 @@
       renderRecipeStrip();
 
       if (hasAllIngredients()) {
-        setBanner(`⭐ PERFECT! ${ing.emoji} ${ing.name} 겟! 모든 재료를 모았어요!`, 2400);
+        setBanner(`⭐ PERFECT! ${ing.emoji} ${ing.name} 겟! 이제 고유 레시피 순서로 주스를 만들어요!`, 2400);
         setTimeout(() => {
           stop3DLoop();
           state.phase = 'blend';
           state.blendSteps = 0;
-          state.lastSkillText = '⚔️ 아이언테일과 ⚡ 100만볼트로 빠르게 주스를 완성해요!';
+          state.recipeMistake = false;
+          const firstSkill = JUICE_SKILLS[currentCustomer().recipeSteps[0]];
+          state.lastSkillText = `📋 1단계: ${firstSkill.icon} ${firstSkill.name}(${firstSkill.short}) 버튼을 눌러 주세요!`;
           render();
         }, 520);
       } else {
@@ -1320,6 +1374,7 @@
         if (typeof data.reputation === 'number') state.reputation = Math.max(10, Math.min(100, data.reputation));
         if (Array.isArray(data.completedDex)) state.completedDex = new Set(data.completedDex);
         if (Array.isArray(data.perks)) state.perks = new Set(data.perks);
+        if (data.fridge && typeof data.fridge === 'object') state.fridge = data.fridge;
         if (typeof data.muted === 'boolean') state.muted = data.muted;
         if (data.moveMode === 'seated' || data.moveMode === 'real_ar') state.moveMode = data.moveMode;
       } catch (e) {}
@@ -1332,6 +1387,7 @@
           reputation: state.reputation,
           completedDex: Array.from(state.completedDex),
           perks: Array.from(state.perks),
+          fridge: state.fridge,
           muted: state.muted,
           moveMode: state.moveMode
         }));
@@ -1348,6 +1404,7 @@
       state.orderOvertime = false;
       state.completedDex = new Set();
       state.perks = new Set();
+      state.fridge = {};
       state.customerIndex = 0;
       state.orderLocked = false;
       state.phase = 'title';
@@ -1374,7 +1431,11 @@
       return arr;
     }
     function hasAllIngredients() { return state.currentNeeds.every(id => state.collected.includes(id)); }
-    function requiredBlendHits() { return state.perks.has('perk_master') ? 2 : 3; }
+    function getActiveRecipeSteps() {
+      const steps = currentCustomer().recipeSteps || ['irontail', 'thunderbolt', 'icewind'];
+      return state.perks.has('perk_master') ? steps.slice(0, 2) : steps;
+    }
+    function requiredBlendHits() { return getActiveRecipeSteps().length; }
 
     function setBanner(msg, durationMs = 2800) {
       state.bannerOverride = msg;
@@ -1597,14 +1658,15 @@
 
     function triggerSkillVFX(skillType) {
       const vfx = document.getElementById('vfxLayer');
+      const sk = JUICE_SKILLS[skillType] || JUICE_SKILLS.thunderbolt;
       if (skillType === 'irontail') {
         vfx.innerHTML = `<div class="anim-slash w-72 h-6 rounded-full bg-gradient-to-r from-transparent via-white to-sky-300 shadow-[0_0_28px_#ffffff]"></div>`;
       } else {
         vfx.innerHTML = `
           <div class="anim-thunder flex flex-col items-center justify-center">
-            <div class="text-6xl drop-shadow-[0_0_20px_#facc15]">⚡⚡⚡</div>
+            <div class="text-6xl drop-shadow-[0_0_20px_#facc15]">${sk.icon}${sk.icon}${sk.icon}</div>
             <div class="px-3.5 py-1 rounded-full bg-gradient-to-r from-amber-400 via-pink-500 to-sky-400 text-white text-xs font-black shadow-lg whitespace-nowrap">
-              100만볼트 초고속 블렌딩!
+              ${sk.name} · ${sk.short}!
             </div>
           </div>
         `;
@@ -1614,15 +1676,25 @@
 
     function useSkill(skillType) {
       if (state.phase !== 'blend') return;
-      state.blendSteps += 1;
+      const steps = getActiveRecipeSteps();
+      const expected = steps[state.blendSteps];
+      const sk = JUICE_SKILLS[skillType];
+      const expSk = JUICE_SKILLS[expected];
 
-      if (skillType === 'irontail') {
-        state.lastSkillText = '⚔️ 아이언테일로 과일과 얼음을 깔끔하게 썰었어요!';
-        playTone(680, 0.15, 'sawtooth', 300);
-      } else {
-        state.lastSkillText = '⚡ 100만볼트로 달콤한 시럽을 초고속 블렌딩!';
-        playTone(500, 0.18, 'triangle', 1150);
+      // Enforce juice-specific recipe step order!
+      if (skillType !== expected) {
+        state.recipeMistake = true;
+        playTone(210, 0.16, 'sawtooth', 150);
+        const cup = document.getElementById('blenderCup');
+        if (cup) { cup.classList.remove('anim-shake'); void cup.offsetWidth; cup.classList.add('anim-shake'); }
+        state.lastSkillText = `😅 순서가 달라요! 지금은 [${expSk.icon} ${expSk.name}] 차례예요!`;
+        setBanner(state.lastSkillText, 0);
+        return;
       }
+
+      state.blendSteps += 1;
+      state.lastSkillText = sk.msg;
+      playTone(skillType === 'irontail' ? 680 : 500 + state.blendSteps * 140, 0.16, 'triangle', 980);
       triggerSkillVFX(skillType);
       setBanner(state.lastSkillText, 0);
 
@@ -1633,9 +1705,11 @@
         cup.classList.add('anim-shake');
       }
 
-      if (state.blendSteps >= requiredBlendHits()) {
+      if (state.blendSteps >= steps.length) {
         setTimeout(() => completeOrder(), 440);
       } else {
+        const nextSk = JUICE_SKILLS[steps[state.blendSteps]];
+        state.lastSkillText = `✅ 성공! 다음은 [${nextSk.icon} ${nextSk.name}] 차례예요!`;
         render();
       }
     }
@@ -1652,8 +1726,9 @@
       const cust = currentCustomer();
       const speedTip = state.waitRemaining > 14 ? 50 : state.waitRemaining > 0 ? 20 : 0;
       const cupBonus = state.perks.has('perk_cup') ? 80 : 0;
+      const recipeBonus = !state.recipeMistake ? 50 : 0;
       const lvBonus = (state.level - 1) * 30;
-      const earned = cust.basePrice + speedTip + cupBonus + lvBonus;
+      const earned = cust.basePrice + speedTip + cupBonus + recipeBonus + lvBonus;
 
       state.coins += earned;
       state.reputation = Math.min(100, state.reputation + (state.waitRemaining > 0 ? 12 : 6));
@@ -1662,7 +1737,7 @@
       } else {
         state.hearts = Math.min(3, state.hearts + 1);
       }
-      state.lastEarned = { total: earned, base: cust.basePrice + lvBonus, tip: speedTip, cup: cupBonus };
+      state.lastEarned = { total: earned, base: cust.basePrice + lvBonus, tip: speedTip, cup: cupBonus, recipe: recipeBonus };
       state.orderLocked = false;
       state.completedDex.add(cust.id);
       state.phase = state.hearts <= 0 ? 'gameover' : 'done';
@@ -1676,8 +1751,7 @@
       }
 
       writeSave();
-      playTone(523, 0.12, 'triangle', 784);
-      setTimeout(() => playTone(784, 0.24, 'triangle', 1046), 120);
+      playJuiceCompleteAndCashSfx();
       render();
 
       if (state.pendingLevelUp) {
@@ -1744,13 +1818,42 @@
       state.orderLocked = true;
       state.collected = [];
       state.blendSteps = 0;
-      state.phase = 'explore';
+      state.recipeMistake = false;
+
+      // Auto-pull matching stocked fruits from the Refrigerator!
+      const pulledNames = [];
+      state.currentNeeds.forEach(ingId => {
+        if ((state.fridge[ingId] || 0) > 0) {
+          state.fridge[ingId] -= 1;
+          if (state.fridge[ingId] <= 0) delete state.fridge[ingId];
+          state.collected.push(ingId);
+          pulledNames.push(INGREDIENTS[ingId].name);
+        }
+      });
+      if (pulledNames.length > 0) writeSave();
+
       state.bannerOverride = null;
       playTone(520, 0.14, 'triangle', 720);
       startOrderTimer();
+
+      if (hasAllIngredients()) {
+        // Fridge already had ALL needed fruits! Go straight to Recipe Cooking!
+        state.phase = 'blend';
+        const firstSk = JUICE_SKILLS[getActiveRecipeSteps()[0]];
+        state.lastSkillText = `🧊 냉장고에서 [${pulledNames.join(', ')}] 바로 꺼냈어요! ${firstSk.icon} ${firstSk.name}부터 시작!`;
+        setBanner(state.lastSkillText, 3200);
+        render();
+        return;
+      }
+
+      state.phase = 'explore';
       spawnHidden3DFruits();
       start3DLoop();
-      setBanner('🧭 레이더의 황금빛 신호를 향해 지우를 걸어가게 해 숨은 과일을 찾으세요!');
+      if (pulledNames.length > 0) {
+        setBanner(`🧊 냉장고에서 [${pulledNames.join(', ')}] 꺼내 썼어요! 남은 재료만 찾으러 가요!`, 3400);
+      } else {
+        setBanner('🧭 레이더의 황금빛 신호를 향해 지우를 걸어가게 해 숨은 과일을 찾으세요!');
+      }
       render();
     }
 
@@ -1776,6 +1879,27 @@
       writeSave();
       render();
     }
+
+    function openFridgeModal() {
+      document.getElementById('fridgeModal').classList.remove('hidden');
+      const list = document.getElementById('fridgeList');
+      const entries = Object.entries(state.fridge).filter(([, cnt]) => cnt > 0);
+      if (entries.length === 0) {
+        list.innerHTML = `<div class="col-span-3 py-8 text-center text-xs text-[var(--muted-foreground)] font-semibold">🧊 냉장고가 아직 비어 있어요!<br/>탐험하다 남는 과일을 잡으면 여기에 쏙 보관돼요.</div>`;
+        return;
+      }
+      list.innerHTML = entries.map(([id, cnt]) => {
+        const ing = INGREDIENTS[id];
+        return `
+          <div class="flex flex-col items-center p-2.5 rounded-xl bg-[var(--background)] border border-sky-400/30">
+            <img src="${ing.img}" alt="${ing.name}" class="w-12 h-12 object-contain" />
+            <div class="text-xs font-bold mt-1 whitespace-nowrap">${ing.name}</div>
+            <span class="mt-0.5 px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 text-xs font-black tabular-nums">${cnt}개</span>
+          </div>
+        `;
+      }).join('');
+    }
+    function closeFridgeModal() { document.getElementById('fridgeModal').classList.add('hidden'); }
 
     function openMenuModal() {
       document.getElementById('menuModal').classList.remove('hidden');
@@ -1808,8 +1932,11 @@
       const prevGoal = state.level > 1 ? LEVEL_CONFIG[state.level - 1].nextGoal : 0;
       const lvPct = Math.min(100, Math.max(0, Math.round(((state.coins - prevGoal) / (cfg.nextGoal - prevGoal)) * 100)));
 
+      document.getElementById('shopNicknameTitle').textContent = cfg.label;
       document.getElementById('levelChip').textContent = `Lv.${state.level}`;
       document.getElementById('coinText').textContent = `${state.coins}/${cfg.nextGoal}원`;
+      const fridgeTotal = Object.values(state.fridge).reduce((a, b) => a + b, 0);
+      document.getElementById('fridgeCountText').textContent = fridgeTotal;
       document.getElementById('lvBar').style.width = `${lvPct}%`;
       document.getElementById('repText').textContent = `${state.reputation} ${'❤️'.repeat(state.hearts)}${'🤍'.repeat(3 - state.hearts)}`;
       document.getElementById('repBar').style.width = `${state.reputation}%`;
@@ -1993,14 +2120,34 @@
         `;
       }
 
-      // PHASE 3: POKEMON SKILL JUICING
+      // PHASE 3: RECIPE-SPECIFIC POKEMON SKILL SEQUENCE!
       else if (state.phase === 'blend') {
-        const hits = requiredBlendHits();
+        const steps = getActiveRecipeSteps();
+        const hits = steps.length;
         const pct = Math.round((state.blendSteps / hits) * 100);
         const fruitImgs = state.currentNeeds.map(id => `<img src="${INGREDIENTS[id].img}" alt="" class="w-9 h-9 object-contain drop-shadow" />`).join('');
-        phasePill.textContent = `🍹 3단계: 기술 요리 (${state.blendSteps}/${hits})`;
+        const stepPills = steps.map((sid, idx) => {
+          const sk = JUICE_SKILLS[sid];
+          const done = idx < state.blendSteps;
+          const active = idx === state.blendSteps;
+          return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-black whitespace-nowrap border ${
+            done ? 'bg-emerald-500/25 border-emerald-400 text-emerald-300'
+            : active ? 'bg-amber-400 text-slate-950 border-white shadow scale-105'
+            : 'bg-black/50 border-white/25 text-slate-300'
+          }">${done ? '✅' : `${idx + 1}.`} ${sk.icon} ${sk.name}</span>`;
+        }).join('<span class="text-white/60 text-xs">→</span>');
+
+        // Unique skill buttons needed for this recipe + 1 fun extra button so player genuinely follows the recipe order!
+        const uniqueBtnIds = Array.from(new Set(steps));
+        const extraChoice = ['irontail', 'thunderbolt', 'watergun', 'ember', 'icewind', 'swift'].find(id => !uniqueBtnIds.includes(id));
+        if (uniqueBtnIds.length < 3 && extraChoice) uniqueBtnIds.push(extraChoice);
+
+        phasePill.textContent = `🍹 3단계: 고유 레시피 제조 (${state.blendSteps}/${hits})`;
         stageContent.innerHTML = `
-          <div class="anim-pop flex flex-col items-center justify-center gap-3">
+          <div class="anim-pop flex flex-col items-center justify-center gap-2.5">
+            <div class="flex flex-wrap items-center justify-center gap-1.5 px-3 py-1.5 rounded-2xl bg-black/70 backdrop-blur-md border border-amber-400/40">
+              ${stepPills}
+            </div>
             <div class="flex items-end justify-center gap-3">
               <img src="${SPRITES.ash}" alt="지우" class="poke-real w-24 h-24 sm:w-28 sm:h-28 object-contain" />
               <div id="blenderCup" class="relative w-24 h-28 sm:w-28 sm:h-32 rounded-b-3xl rounded-t-xl border-4 ${getCupStyle()} bg-white/30 backdrop-blur-md overflow-hidden flex flex-col items-center justify-end">
@@ -2014,14 +2161,10 @@
             </div>
           </div>
         `;
-        actionRow.innerHTML = `
-          <button onclick="useSkill('irontail')" class="flex-1 py-2.5 px-2.5 rounded-xl bg-slate-700 text-white text-xs sm:text-sm font-black shadow hover:opacity-95 active:scale-[0.98] transition border border-white/20 whitespace-nowrap">
-            ⚔️ 아이언테일 · 자르기
-          </button>
-          <button onclick="useSkill('thunderbolt')" class="flex-1 py-2.5 px-2.5 rounded-xl bg-amber-500 text-slate-950 text-xs sm:text-sm font-black shadow hover:opacity-95 active:scale-[0.98] transition whitespace-nowrap">
-            ⚡ 100만볼트 · 섞기
-          </button>
-        `;
+        actionRow.innerHTML = uniqueBtnIds.map(sid => {
+          const sk = JUICE_SKILLS[sid];
+          return `<button onclick="useSkill('${sk.id}')" class="flex-1 py-2.5 px-2 rounded-xl ${sk.btnCls} text-xs sm:text-sm font-black shadow hover:opacity-95 active:scale-[0.98] transition whitespace-nowrap">${sk.icon} ${sk.name} · ${sk.short}</button>`;
+        }).join('');
       }
 
       // PHASE 4: DONE
@@ -2039,13 +2182,14 @@
               <img src="${cust.juiceImg}" alt="${cust.recipeName}" class="anim-pop poke-real w-24 h-28 sm:w-28 sm:h-32 object-contain" />
             </div>
             <div class="bg-black/80 text-white px-4 py-2 rounded-2xl text-xs font-bold space-y-0.5 border border-white/20">
-              <div class="text-amber-300 text-sm font-black whitespace-nowrap">💰 +${earn.total}원 획득!</div>
+              <div class="text-amber-300 text-sm font-black whitespace-nowrap">💰 띠링~! +${earn.total}원 판매 완료!</div>
               <div class="flex flex-wrap items-center justify-center gap-1.5">
                 <span class="whitespace-nowrap">기본 ${earn.base}원</span>
+                ${earn.recipe ? `<span class="whitespace-nowrap">+ 🌟 완벽 제조 ${earn.recipe}원</span>` : ''}
                 ${earn.tip ? `<span class="whitespace-nowrap">+ ⚡ 팁 ${earn.tip}원</span>` : ''}
                 ${earn.cup ? `<span class="whitespace-nowrap">+ 🏆 황금컵 ${earn.cup}원</span>` : ''}
               </div>
-              <div class="text-sky-300 pt-0.5">${state.level < 4 ? `다음 Lv.${state.level + 1}까지 ${remainToLv}원 남았어요!` : '👑 최고 마스터 레벨 달성!'}</div>
+              <div class="text-sky-300 pt-0.5">${state.level < 4 ? `다음 별명(${LEVEL_CONFIG[state.level + 1].label})까지 ${remainToLv}원!` : '👑 전설의 포켓몬 주스 명가 달성!'}</div>
             </div>
           </div>
         `;
