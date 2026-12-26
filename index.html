@@ -193,8 +193,8 @@
         </div>
       </div>
 
-      <!-- Floating Complaint Bubble -->
-      <div id="complainLayer" class="absolute top-[74px] right-3 z-40 pointer-events-none"></div>
+      <!-- Floating Complaint Bubble (Top-Center so it never overlaps right-side customer card!) -->
+      <div id="complainLayer" class="absolute top-[72px] left-1/2 -translate-x-1/2 z-40 pointer-events-none"></div>
 
       <!-- Skill VFX Layer (Phase 3) -->
       <div id="vfxLayer" class="absolute inset-0 z-40 pointer-events-none flex items-center justify-center"></div>
@@ -213,8 +213,8 @@
           <span id="radarHint" class="text-xs font-black text-sky-300 whitespace-nowrap">📡 탐색 중</span>
         </div>
 
-        <!-- Timing Catch Ring Overlay (Appears when Ash walks close to a discovered 3D fruit!) -->
-        <div id="timingCatchBox" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-[65%] flex flex-col items-center pointer-events-none">
+        <!-- Timing Catch Ring Overlay (Projects directly onto the discovered 3D fruit's exact screen coordinates!) -->
+        <div id="timingCatchBox" class="hidden absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center pointer-events-none" style="left:50%; top:50%;">
           <div class="relative w-32 h-32 flex items-center justify-center">
             <!-- Fixed Target Zone Circle (Gold sweet spot!) -->
             <div id="targetSweetRing" class="absolute rounded-full border-[3px] border-amber-400 bg-amber-400/15 shadow-[0_0_20px_rgba(251,191,36,0.5)]"></div>
@@ -310,6 +310,7 @@
       ash: "./assets/ash_ar.png",
       pikachu: "./assets/pikachu_ar.png",
       pikachu_shiny: "./assets/pikachu_shiny.png",
+      mewtwo: "./assets/mewtwo_ar.png",
       squirtle: "./assets/squirtle_ar.png",
       eevee: "./assets/eevee_ar.png",
       charmander: "./assets/charmander_ar.png"
@@ -433,6 +434,17 @@
         juiceImg: './assets/juice_yellow.png',
         juiceColor: '#facc15',
         juiceAccent: '#f43f5e'
+      },
+      {
+        id: 'mewtwo',
+        name: '🌌 전설의 뮤츠',
+        recipeName: '사이코 포도 에스퍼 주스',
+        storyLine: '후후… 최고의 주스 가게가 있다고 해서 직접 찾아왔다. 내 에스퍼 파워에 걸맞은 사이코 포도 주스를 만들어 보아라!',
+        baseNeeds: ['grape', 'cherry', 'mango', 'strawberry'],
+        basePrice: 420,
+        juiceImg: './assets/juice_purple.png',
+        juiceColor: '#9333ea',
+        juiceAccent: '#c084fc'
       }
     ];
 
@@ -499,190 +511,45 @@
 
     function build3DAsh() {
       const group = new THREE.Group();
-      const skinMat = new THREE.MeshStandardMaterial({ color: 0xf6c9a0, roughness: 0.65 });
-      const hairMat = new THREE.MeshStandardMaterial({ color: 0x1e1b18, roughness: 0.7 });
-      const capRedMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.55 });
-      const capWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 });
-      const blackMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.65 });
-      const vestMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.55 });
-      const shirtMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 });
-      const jeansMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.75 });
-      const shoeMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.5 });
-      const bagYellowMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.45 });
-      const bagDarkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
-
       const shadow = new THREE.Mesh(
-        new THREE.CircleGeometry(0.65, 24),
-        new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 })
+        new THREE.CircleGeometry(0.68, 24),
+        new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.36 })
       );
       shadow.rotation.x = -Math.PI / 2;
       shadow.position.y = 0.02;
       group.add(shadow);
 
-      function makeLeg(xOff) {
-        const legPivot = new THREE.Group();
-        legPivot.position.set(xOff, 0.88, 0);
-        const legMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.52, 6, 12), jeansMat);
-        legMesh.position.y = -0.34;
-        legPivot.add(legMesh);
-        const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.38), shoeMat);
-        shoe.position.set(0, -0.74, 0.06);
-        legPivot.add(shoe);
-        const sole = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.05, 0.39), capWhiteMat);
-        sole.position.set(0, -0.81, 0.06);
-        legPivot.add(sole);
-        return legPivot;
-      }
-      const leftLeg = makeLeg(-0.18);
-      const rightLeg = makeLeg(0.18);
-      group.add(leftLeg, rightLeg);
+      const tex = textureLoader.load('./assets/ash_back_ar.png');
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+      const sprite = new THREE.Sprite(spriteMat);
+      sprite.scale.set(2.35, 2.35, 1);
+      sprite.position.y = 1.15;
+      group.add(sprite);
 
-      const bodyGroup = new THREE.Group();
-      bodyGroup.position.y = 1.26;
-      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.72, 0.36), vestMat);
-      bodyGroup.add(torso);
-      const shirtInner = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.71, 0.38), shirtMat);
-      shirtInner.position.z = 0.01;
-      bodyGroup.add(shirtInner);
-
-      // Yellow Adventure Backpack on back (-Z)
-      const bagGroup = new THREE.Group();
-      bagGroup.position.set(0, 0.02, -0.28);
-      const bagMain = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.62, 0.28), bagYellowMat);
-      bagGroup.add(bagMain);
-      const bagArch = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.035, 8, 16, Math.PI), bagDarkMat);
-      bagArch.position.set(0, 0.06, -0.145);
-      bagGroup.add(bagArch);
-      const bagStripe = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.06, 0.04), bagDarkMat);
-      bagStripe.position.set(0, -0.14, -0.14);
-      bagGroup.add(bagStripe);
-      const pocketL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.28, 0.2), bagYellowMat);
-      pocketL.position.set(-0.34, -0.1, 0);
-      const pocketR = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.28, 0.2), bagYellowMat);
-      pocketR.position.set(0.34, -0.1, 0);
-      const pocketStripeR = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.06, 0.21), capRedMat);
-      pocketStripeR.position.set(0.34, -0.08, 0);
-      const strapL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.56, 0.44), bagYellowMat);
-      strapL.position.set(-0.22, 0.08, 0.22);
-      const strapR = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.56, 0.44), bagYellowMat);
-      strapR.position.set(0.22, 0.08, 0.22);
-      bagGroup.add(pocketL, pocketR, pocketStripeR, strapL, strapR);
-      bodyGroup.add(bagGroup);
-
-      function makeArm(xOff) {
-        const armPivot = new THREE.Group();
-        armPivot.position.set(xOff, 0.28, 0);
-        const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.22, 6, 10), shirtMat);
-        sleeve.position.y = -0.12;
-        armPivot.add(sleeve);
-        const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.3, 6, 10), skinMat);
-        forearm.position.y = -0.38;
-        armPivot.add(forearm);
-        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.08, 10), blackMat);
-        band.position.y = -0.5;
-        armPivot.add(band);
-        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 10), skinMat);
-        hand.position.y = -0.6;
-        armPivot.add(hand);
-        return armPivot;
-      }
-      const leftArm = makeArm(-0.44);
-      const rightArm = makeArm(0.44);
-      bodyGroup.add(leftArm, rightArm);
-
-      const headGroup = new THREE.Group();
-      headGroup.position.y = 0.64;
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 18), skinMat);
-      headGroup.add(head);
-      const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.33, 16, 16), hairMat);
-      hairBack.position.set(0, 0.02, -0.05);
-      headGroup.add(hairBack);
-      [-0.24, -0.12, 0, 0.12, 0.24].forEach((hx) => {
-        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.24, 6), hairMat);
-        spike.position.set(hx, -0.08, -0.26);
-        spike.rotation.x = -0.8;
-        spike.rotation.z = hx * 1.4;
-        headGroup.add(spike);
-      });
-      const capDome = new THREE.Mesh(new THREE.SphereGeometry(0.35, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.56), capRedMat);
-      capDome.position.y = 0.06;
-      headGroup.add(capDome);
-      const capFront = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.18, 0.14), capWhiteMat);
-      capFront.position.set(0, 0.16, 0.29);
-      headGroup.add(capFront);
-      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.28), capRedMat);
-      visor.position.set(0, 0.08, 0.36);
-      headGroup.add(visor);
-      const backStrap = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.09, 0.06), blackMat);
-      backStrap.position.set(0, 0.07, -0.34);
-      headGroup.add(backStrap);
-
-      bodyGroup.add(headGroup);
-      group.add(bodyGroup);
-      world3d.ashParts = { leftLeg, rightLeg, leftArm, rightArm, bodyGroup, headGroup };
+      world3d.ashParts = { sprite, spriteMat, shadow };
       return group;
     }
 
     function build3DPikachu() {
       const g = new THREE.Group();
-      const yellow = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.45 });
-      const black = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
-      const red = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 });
-      const brown = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.7 });
-
       const shadow = new THREE.Mesh(
-        new THREE.CircleGeometry(0.42, 18),
-        new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3 })
+        new THREE.CircleGeometry(0.45, 20),
+        new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32 })
       );
       shadow.rotation.x = -Math.PI / 2;
       shadow.position.y = 0.02;
       g.add(shadow);
 
-      const body = new THREE.Group();
-      const torso = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 16), yellow);
-      torso.scale.set(0.95, 1.15, 0.88);
-      torso.position.y = 0.42;
-      body.add(torso);
-      const stripe1 = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.07, 0.12), brown);
-      stripe1.position.set(0, 0.5, -0.26);
-      const stripe2 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.07, 0.12), brown);
-      stripe2.position.set(0, 0.34, -0.26);
-      body.add(stripe1, stripe2);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), yellow);
-      head.position.y = 0.86;
-      body.add(head);
+      const tex = textureLoader.load('./assets/pikachu_back_ar.png');
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+      const sprite = new THREE.Sprite(spriteMat);
+      sprite.scale.set(1.38, 1.38, 1);
+      sprite.position.y = 0.72;
+      g.add(sprite);
 
-      function makeEar(dir) {
-        const ear = new THREE.Group();
-        ear.position.set(dir * 0.16, 1.08, 0);
-        ear.rotation.z = -dir * 0.35;
-        const base = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.36, 10), yellow);
-        base.position.y = 0.14;
-        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.14, 10), black);
-        tip.position.y = 0.27;
-        ear.add(base, tip);
-        return ear;
-      }
-      body.add(makeEar(-1), makeEar(1));
-      const cheekL = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), red);
-      cheekL.position.set(-0.2, 0.8, 0.2);
-      const cheekR = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), red);
-      cheekR.position.set(0.2, 0.8, 0.2);
-      body.add(cheekL, cheekR);
-
-      const tail = new THREE.Group();
-      tail.position.set(0, 0.34, -0.32);
-      const t1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.24, 0.06), brown);
-      t1.position.set(0.06, 0.08, -0.06);
-      t1.rotation.z = -0.5;
-      const t2 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.32, 0.06), yellow);
-      t2.position.set(0.16, 0.28, -0.14);
-      t2.rotation.z = -0.35;
-      tail.add(t1, t2);
-      body.add(tail);
-
-      g.add(body);
-      world3d.pikaParts = { body, tail };
+      world3d.pikaParts = { sprite, spriteMat, shadow };
       return g;
     }
 
@@ -999,6 +866,15 @@
       box.classList.remove('hidden');
       if (throwBtn) throwBtn.style.opacity = '1';
 
+      // Project target 3D fruit position directly to 2D screen coordinates so the Timing Ring wraps RIGHT AROUND the fruit!
+      if (world3d.camera) {
+        const proj = new THREE.Vector3(target.x, 1.05, target.z).project(world3d.camera);
+        const sx = Math.max(18, Math.min(82, (proj.x * 0.5 + 0.5) * 100));
+        const sy = Math.max(24, Math.min(72, (-proj.y * 0.5 + 0.5) * 100));
+        box.style.left = `${sx}%`;
+        box.style.top = `${sy}%`;
+      }
+
       const [minSweet, maxSweet] = getSweetSpotBounds();
       const inSweet = world3d.ringPhase >= minSweet && world3d.ringPhase <= maxSweet;
 
@@ -1076,32 +952,29 @@
       }
 
       world3d.ash.position.set(world3d.ashPos.x, 0, world3d.ashPos.z);
-      world3d.ash.rotation.y = world3d.ashPos.yaw;
 
-      const swing = moving ? Math.sin(world3d.walkTime) * 0.65 : 0;
-      const bob = moving ? Math.abs(Math.sin(world3d.walkTime)) * 0.1 : Math.sin(now * 2.2) * 0.025;
-      world3d.ashParts.leftLeg.rotation.x = swing;
-      world3d.ashParts.rightLeg.rotation.x = -swing;
-      world3d.ashParts.leftArm.rotation.x = -swing * 0.85;
-      world3d.ashParts.rightArm.rotation.x = swing * 0.85;
-      world3d.ashParts.bodyGroup.position.y = 1.26 + bob;
+      // Smooth movie-style walking stride bounce & subtle left/right lean!
+      const walkBounce = moving ? Math.abs(Math.sin(world3d.walkTime)) * 0.16 : Math.sin(now * 2.4) * 0.03;
+      const walkTilt = moving ? Math.sin(world3d.walkTime) * 0.055 - mx * 0.06 : 0;
+      world3d.ashParts.sprite.position.y = 1.15 + walkBounce;
+      world3d.ashParts.spriteMat.rotation = walkTilt;
+      world3d.ashParts.shadow.scale.setScalar(1 - walkBounce * 0.4);
 
-      // 2) Pikachu follows beside Ash
-      const targetPx = world3d.ashPos.x + 1.18;
-      const targetPz = world3d.ashPos.z + 0.55;
+      // 2) Fluffy 3D Back-View Pikachu hops cheerfully beside Ash!
+      const targetPx = world3d.ashPos.x + 1.25;
+      const targetPz = world3d.ashPos.z + 0.45;
       const pdx = targetPx - world3d.pikaPos.x;
       const pdz = targetPz - world3d.pikaPos.z;
       const pDist = Math.hypot(pdx, pdz);
-      if (pDist > 0.08) {
+      if (pDist > 0.06) {
         world3d.pikaPos.x += pdx * Math.min(1, dt * 5.8);
         world3d.pikaPos.z += pdz * Math.min(1, dt * 5.8);
-        world3d.pikachu.rotation.y = Math.atan2(pdx, pdz);
-      } else {
-        world3d.pikachu.rotation.y = world3d.ashPos.yaw;
       }
       world3d.pikachu.position.set(world3d.pikaPos.x, 0, world3d.pikaPos.z);
-      world3d.pikaParts.body.position.y = pDist > 0.12 ? Math.abs(Math.sin(now * 14)) * 0.24 : Math.abs(Math.sin(now * 3.5)) * 0.05;
-      world3d.pikaParts.tail.rotation.y = Math.sin(now * 7) * 0.28;
+      const pikaHop = pDist > 0.1 ? Math.abs(Math.sin(now * 14)) * 0.28 : Math.abs(Math.sin(now * 3.6)) * 0.06;
+      world3d.pikaParts.sprite.position.y = 0.72 + pikaHop;
+      world3d.pikaParts.spriteMat.rotation = pDist > 0.1 ? Math.sin(now * 14) * 0.07 : 0;
+      world3d.pikaParts.shadow.scale.setScalar(1 - pikaHop * 0.45);
 
       // 3) Third-person Over-the-Shoulder Camera behind Ash
       world3d.camera.position.x += (world3d.ashPos.x - world3d.camera.position.x) * Math.min(1, dt * 6);
