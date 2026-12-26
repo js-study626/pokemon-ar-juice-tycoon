@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>🍹 지우의 AR 포켓몬 주스 가게 v4</title>
+  <title>🍹 지우의 AR 포켓몬 주스 가게 v6 (직접 걷기 AR)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
   <style>
@@ -115,16 +115,26 @@
       </div>
     </header>
 
-    <!-- Camera & Unlocked Perks Strip -->
+    <!-- Camera, Movement Mode & Unlocked Perks Strip -->
     <div class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-[var(--card)] border border-[var(--border)]">
       <div class="flex flex-wrap items-center gap-1.5">
+        <!-- Movement Mode Toggle: Seated D-Pad vs Real AR Walking! -->
+        <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5 shrink-0" role="group" aria-label="이동 모드 선택">
+          <button id="modeSeatedBtn" onclick="setMoveMode('seated')" class="text-xs font-black px-2 py-1 rounded-md bg-amber-400 text-slate-950 transition whitespace-nowrap">
+            🎮 앉아서
+          </button>
+          <button id="modeWalkBtn" onclick="setMoveMode('real_ar')" class="text-xs font-bold px-2 py-1 rounded-md text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition whitespace-nowrap">
+            🏃 직접 걷기 AR
+          </button>
+        </div>
+
         <button id="camBtn" onclick="toggleCamera()" class="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-sky-600 text-white hover:bg-sky-500 transition shadow-sm whitespace-nowrap shrink-0">
-          📷 실제 카메라 켜기
+          📷 카메라
         </button>
         <button id="flipCamBtn" onclick="flipCamera()" class="hidden text-xs font-semibold px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] whitespace-nowrap shrink-0">
           🔄 전환
         </button>
-        <label class="cursor-pointer text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-85 transition whitespace-nowrap shrink-0">
+        <label class="cursor-pointer text-xs font-semibold px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-85 transition whitespace-nowrap shrink-0">
           🖼️ 집 사진
           <input type="file" accept="image/*" capture="environment" onchange="loadHousePhoto(event)" class="hidden" />
         </label>
@@ -228,8 +238,8 @@
           </span>
         </div>
 
-        <!-- Bottom-Left Touch D-Pad (Walk Ash!) -->
-        <div class="pointer-events-auto absolute bottom-12 left-3 grid grid-cols-3 gap-1 w-[114px] h-[114px]">
+        <!-- Bottom-Left Touch D-Pad (Visible in Seated Mode!) -->
+        <div id="dpadBox" class="pointer-events-auto absolute bottom-12 left-3 grid grid-cols-3 gap-1 w-[114px] h-[114px]">
           <div></div>
           <button data-dir="up" class="dpad-btn rounded-xl bg-black/65 border border-white/30 text-white text-base font-black flex items-center justify-center active:bg-amber-400 active:text-slate-950 shadow">▲</button>
           <div></div>
@@ -239,6 +249,27 @@
           <div></div>
           <button data-dir="down" class="dpad-btn rounded-xl bg-black/65 border border-white/30 text-white text-base font-black flex items-center justify-center active:bg-amber-400 active:text-slate-950 shadow">▼</button>
           <div></div>
+        </div>
+
+        <!-- Bottom-Left Real AR Sensor Status & Assist (Visible in Real-Walking AR Mode!) -->
+        <div id="realArWalkHud" class="hidden pointer-events-auto absolute bottom-12 left-3 flex flex-col gap-1.5 max-w-[165px]">
+          <div class="px-2.5 py-1.5 rounded-xl bg-black/75 backdrop-blur-md border border-emerald-400/50 text-white space-y-0.5 shadow-lg">
+            <div class="flex items-center justify-between gap-2 text-xs font-black text-emerald-300">
+              <span>🏃 AR 걷기 ON</span>
+              <span id="stepCountBadge" class="tabular-nums text-amber-300">👣 0걸음</span>
+            </div>
+            <div id="sensorStatusText" class="text-[11px] text-slate-200 leading-tight">
+              몸을 돌리고 걸으면 지우가 따라가요!
+            </div>
+          </div>
+          <div class="flex items-center gap-1">
+            <button onclick="triggerManualStep()" class="flex-1 text-xs font-bold px-2 py-1 rounded-lg bg-emerald-600/90 text-white border border-white/25 active:scale-95 shadow whitespace-nowrap">
+              👣 한 걸음
+            </button>
+            <button onclick="recenterHeading()" class="text-xs font-bold px-2 py-1 rounded-lg bg-black/70 text-sky-300 border border-white/25 active:scale-95 shadow whitespace-nowrap">
+              🧭 정면
+            </button>
+          </div>
         </div>
 
         <!-- Bottom-Right Timing Poké/Juice Ball Throw Button (Custom 3D Pokéball!) -->
@@ -468,7 +499,9 @@
       cameraStream: null,
       facingMode: 'environment',
       housePhotoUrl: null,
-      waitMaxSec: 34,
+      moveMode: 'seated', // 'seated' (D-Pad/WASD) | 'real_ar' (Gyroscope + Step Pedometer + GPS!)
+      stepsTaken: 0,
+      waitMaxSec: 55,
       waitRemaining: 34,
       complainTicks: 0,
       bannerOverride: null,
@@ -507,6 +540,16 @@
       walkTime: 0,
       ashPos: { x: 0, z: 0, yaw: Math.PI },
       pikaPos: { x: 1.25, z: 0.6 },
+      viewHeading: 0,      // radians: 0 = -Z forward; controlled by real gyro compass or screen drag in real_ar mode!
+      baseHeading: null,   // initial compass angle offset so starting direction is straight ahead
+      walkImpulse: 0,      // smooth forward walking burst triggered by each detected real step!
+      lastStepTime: 0,
+      lastAccelMag: 9.8,
+      sensorListenersBound: false,
+      sensorActive: false,
+      gpsWatchId: null,
+      lastGps: null,
+      dragLook: { active: false, lastX: 0 },
       lockedTarget: null,
       ringPhase: 0 // 0..1 shrinking cycle for timing catch!
     };
@@ -812,8 +855,11 @@
       ctx.moveTo(4, cy); ctx.lineTo(72, cy);
       ctx.stroke();
 
-      // Scale: 16m world radius fits inside 34px radar radius
+      // Scale: 16m world radius fits inside 34px radar radius (rotates with player heading in real_ar mode!)
       const scale = r / 16;
+      const heading = state.moveMode === 'real_ar' ? world3d.viewHeading : 0;
+      const cosH = Math.cos(-heading);
+      const sinH = Math.sin(-heading);
       let nearestNeededDist = Infinity;
 
       world3d.fruits.forEach(f => {
@@ -823,8 +869,12 @@
         const dist = Math.hypot(dx, dz);
         if (f.isNeeded && dist < nearestNeededDist) nearestNeededDist = dist;
 
-        const rx = cx + Math.max(-30, Math.min(30, dx * scale));
-        const ry = cy + Math.max(-30, Math.min(30, dz * scale));
+        // Rotate radar blip relative to player's facing direction so "up on radar" = "straight ahead"!
+        const rdx = dx * cosH - dz * sinH;
+        const rdz = dx * sinH + dz * cosH;
+
+        const rx = cx + Math.max(-30, Math.min(30, rdx * scale));
+        const ry = cy + Math.max(-30, Math.min(30, rdz * scale));
 
         ctx.beginPath();
         ctx.arc(rx, ry, f.isNeeded ? 4.2 : 2.6, 0, Math.PI * 2);
@@ -930,41 +980,66 @@
       const now = performance.now() * 0.001;
       const cfg = getLevelCfg();
 
-      // 1) Move Ash around wide 3D AR field!
+      // 1) Move Ash via Seated D-Pad/WASD OR Real-World AR Sensors (Step Pedometer + Gyro Heading)!
       let mx = 0, mz = 0;
-      if (keys.up) mz -= 1;
-      if (keys.down) mz += 1;
-      if (keys.left) mx -= 1;
-      if (keys.right) mx += 1;
+      let moving = false;
+      const heading = state.moveMode === 'real_ar' ? world3d.viewHeading : 0;
 
-      const moving = mx !== 0 || mz !== 0;
-      if (moving) {
-        const len = Math.hypot(mx, mz);
-        mx /= len; mz /= len;
-        const speed = state.perks.has('perk_shoes') ? 6.6 : 4.9;
-        world3d.ashPos.x = Math.max(-14.5, Math.min(14.5, world3d.ashPos.x + mx * speed * dt));
-        world3d.ashPos.z = Math.max(-14.5, Math.min(14.5, world3d.ashPos.z + mz * speed * dt));
+      if (state.moveMode === 'seated') {
+        if (keys.up) mz -= 1;
+        if (keys.down) mz += 1;
+        if (keys.left) mx -= 1;
+        if (keys.right) mx += 1;
+        moving = mx !== 0 || mz !== 0;
+        if (moving) {
+          const len = Math.hypot(mx, mz);
+          mx /= len; mz /= len;
+          const speed = state.perks.has('perk_shoes') ? 6.6 : 4.9;
+          world3d.ashPos.x = Math.max(-14.5, Math.min(14.5, world3d.ashPos.x + mx * speed * dt));
+          world3d.ashPos.z = Math.max(-14.5, Math.min(14.5, world3d.ashPos.z + mz * speed * dt));
+          world3d.walkTime += dt * (state.perks.has('perk_shoes') ? 14 : 11);
+        }
+      } else {
+        // Real AR Walking Mode: keyboard arrows also work as optional desktop assist, plus real detected steps!
+        let fwdInput = 0, strafeInput = 0;
+        if (keys.up) fwdInput += 1;
+        if (keys.down) fwdInput -= 1;
+        if (keys.left) world3d.viewHeading -= dt * 1.9;
+        if (keys.right) world3d.viewHeading += dt * 1.9;
 
-        const targetYaw = Math.atan2(mx, mz);
-        let diff = targetYaw - world3d.ashPos.yaw;
-        while (diff > Math.PI) diff -= Math.PI * 2;
-        while (diff < -Math.PI) diff += Math.PI * 2;
-        world3d.ashPos.yaw += diff * Math.min(1, dt * 12);
-        world3d.walkTime += dt * (state.perks.has('perk_shoes') ? 14 : 11);
+        if (world3d.walkImpulse > 0.02) {
+          fwdInput += Math.min(1.4, world3d.walkImpulse);
+          world3d.walkImpulse = Math.max(0, world3d.walkImpulse - dt * 2.1);
+        }
+
+        if (Math.abs(fwdInput) > 0.02 || Math.abs(strafeInput) > 0.02) {
+          moving = true;
+          const stepSpeed = (state.perks.has('perk_shoes') ? 6.2 : 4.8) * fwdInput;
+          const dirX = Math.sin(heading);
+          const dirZ = -Math.cos(heading);
+          mx = dirX * fwdInput;
+          world3d.ashPos.x = Math.max(-14.5, Math.min(14.5, world3d.ashPos.x + dirX * stepSpeed * dt));
+          world3d.ashPos.z = Math.max(-14.5, Math.min(14.5, world3d.ashPos.z + dirZ * stepSpeed * dt));
+          world3d.walkTime += dt * 13;
+        }
       }
 
       world3d.ash.position.set(world3d.ashPos.x, 0, world3d.ashPos.z);
 
       // Smooth movie-style walking stride bounce & subtle left/right lean!
       const walkBounce = moving ? Math.abs(Math.sin(world3d.walkTime)) * 0.16 : Math.sin(now * 2.4) * 0.03;
-      const walkTilt = moving ? Math.sin(world3d.walkTime) * 0.055 - mx * 0.06 : 0;
+      const walkTilt = moving ? Math.sin(world3d.walkTime) * 0.055 - Math.max(-1, Math.min(1, mx)) * 0.05 : 0;
       world3d.ashParts.sprite.position.y = 1.15 + walkBounce;
       world3d.ashParts.spriteMat.rotation = walkTilt;
       world3d.ashParts.shadow.scale.setScalar(1 - walkBounce * 0.4);
 
-      // 2) Fluffy 3D Back-View Pikachu hops cheerfully beside Ash!
-      const targetPx = world3d.ashPos.x + 1.25;
-      const targetPz = world3d.ashPos.z + 0.45;
+      // 2) Fluffy 3D Back-View Pikachu hops cheerfully beside Ash (relative to current heading!)
+      const rightX = Math.cos(heading);
+      const rightZ = Math.sin(heading);
+      const backX = -Math.sin(heading);
+      const backZ = Math.cos(heading);
+      const targetPx = world3d.ashPos.x + rightX * 1.25 + backX * 0.45;
+      const targetPz = world3d.ashPos.z + rightZ * 1.25 + backZ * 0.45;
       const pdx = targetPx - world3d.pikaPos.x;
       const pdz = targetPz - world3d.pikaPos.z;
       const pDist = Math.hypot(pdx, pdz);
@@ -978,11 +1053,14 @@
       world3d.pikaParts.spriteMat.rotation = pDist > 0.1 ? Math.sin(now * 14) * 0.07 : 0;
       world3d.pikaParts.shadow.scale.setScalar(1 - pikaHop * 0.45);
 
-      // 3) Third-person Over-the-Shoulder Camera behind Ash
-      world3d.camera.position.x += (world3d.ashPos.x - world3d.camera.position.x) * Math.min(1, dt * 6);
+      // 3) Third-person Over-the-Shoulder Camera behind Ash (rotates smoothly with your phone heading in real_ar mode!)
+      const camBackDist = 4.0;
+      const desiredCamX = world3d.ashPos.x + backX * camBackDist;
+      const desiredCamZ = world3d.ashPos.z + backZ * camBackDist;
+      world3d.camera.position.x += (desiredCamX - world3d.camera.position.x) * Math.min(1, dt * 7);
       world3d.camera.position.y = 2.55;
-      world3d.camera.position.z += ((world3d.ashPos.z + 4.0) - world3d.camera.position.z) * Math.min(1, dt * 6);
-      world3d.camera.lookAt(world3d.ashPos.x, 1.25, world3d.ashPos.z - 4.5);
+      world3d.camera.position.z += (desiredCamZ - world3d.camera.position.z) * Math.min(1, dt * 7);
+      world3d.camera.lookAt(world3d.ashPos.x - backX * 4.5, 1.25, world3d.ashPos.z - backZ * 4.5);
 
       // 4) Discovery Radar & Moving Fruits (at Lv.2+, fruits dodge/weave!)
       const discoverRange = state.perks.has('perk_radar') ? 8.2 : 6.2;
@@ -1074,6 +1152,159 @@
         btn.addEventListener('pointerleave', setOff);
         btn.addEventListener('pointercancel', setOff);
       });
+
+      // Drag screen left/right in Real AR mode as smooth fallback for turning on desktop/tablets without compass
+      const arStage = document.getElementById('arStage');
+      arStage.addEventListener('pointerdown', (e) => {
+        if (state.phase !== 'explore' || state.moveMode !== 'real_ar') return;
+        if (e.target.closest('button')) return;
+        world3d.dragLook.active = true;
+        world3d.dragLook.lastX = e.clientX;
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!world3d.dragLook.active) return;
+        const dx = e.clientX - world3d.dragLook.lastX;
+        world3d.dragLook.lastX = e.clientX;
+        world3d.viewHeading -= dx * 0.008;
+      });
+      window.addEventListener('pointerup', () => { world3d.dragLook.active = false; });
+    }
+
+    // =========================================================================
+    // REAL-WORLD AR WALKING SENSORS (GYROSCOPE + STEP PEDOMETER + GPS!)
+    // =========================================================================
+    function handleDeviceOrientation(e) {
+      if (state.moveMode !== 'real_ar') return;
+      let deg = null;
+      if (typeof e.webkitCompassHeading === 'number' && !isNaN(e.webkitCompassHeading)) {
+        deg = e.webkitCompassHeading; // iOS Safari true magnetic heading (0..360 clockwise)
+      } else if (typeof e.alpha === 'number' && !isNaN(e.alpha)) {
+        deg = (360 - e.alpha) % 360;  // Android / standard alpha
+      }
+      if (deg === null) return;
+
+      world3d.sensorActive = true;
+      const rad = (deg * Math.PI) / 180;
+      if (world3d.baseHeading === null) world3d.baseHeading = rad;
+      world3d.viewHeading = rad - world3d.baseHeading;
+
+      const statusEl = document.getElementById('sensorStatusText');
+      if (statusEl) statusEl.textContent = '🧭 자이로·걸음 센서 작동 중! 직접 걸어 보세요!';
+    }
+
+    function handleDeviceMotion(e) {
+      if (state.moveMode !== 'real_ar' || state.phase !== 'explore') return;
+      const acc = e.accelerationIncludingGravity || e.acceleration;
+      if (!acc || (acc.x === null && acc.y === null && acc.z === null)) return;
+
+      const mag = Math.sqrt((acc.x || 0) ** 2 + (acc.y || 0) ** 2 + (acc.z || 0) ** 2);
+      const delta = Math.abs(mag - world3d.lastAccelMag);
+      world3d.lastAccelMag = world3d.lastAccelMag * 0.8 + mag * 0.2;
+
+      const now = performance.now();
+      // Natural walking step peak detection (cooldown 380ms so each real footstep = 1 smooth stride!)
+      if (delta > 1.45 && now - world3d.lastStepTime > 380) {
+        world3d.lastStepTime = now;
+        world3d.sensorActive = true;
+        registerRealStep();
+      }
+    }
+
+    function registerRealStep() {
+      state.stepsTaken += 1;
+      world3d.walkImpulse = Math.min(2.2, world3d.walkImpulse + 1.15);
+      playTone(320, 0.05, 'sine', 380);
+      const el = document.getElementById('stepCountBadge');
+      if (el) el.textContent = `👣 ${state.stepsTaken}걸음`;
+    }
+
+    function triggerManualStep() {
+      registerRealStep();
+    }
+
+    function recenterHeading() {
+      world3d.baseHeading = null;
+      world3d.viewHeading = 0;
+      playTone(520, 0.08, 'triangle');
+      setBanner('🧭 정면 방향을 현재 바라보는 곳으로 맞췄어요!');
+    }
+
+    async function enableRealArSensors() {
+      // Request iOS 13+ DeviceOrientation & DeviceMotion permissions inside user click gesture!
+      try {
+        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+          await DeviceOrientationEvent.requestPermission();
+        }
+      } catch (e) {}
+      try {
+        if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+          await DeviceMotionEvent.requestPermission();
+        }
+      } catch (e) {}
+
+      if (!world3d.sensorListenersBound) {
+        window.addEventListener('deviceorientation', handleDeviceOrientation, true);
+        window.addEventListener('devicemotion', handleDeviceMotion, true);
+        world3d.sensorListenersBound = true;
+      }
+
+      // Optional outdoor GPS watcher (helps when walking outside in a park!)
+      if (navigator.geolocation && world3d.gpsWatchId === null) {
+        try {
+          world3d.gpsWatchId = navigator.geolocation.watchPosition((pos) => {
+            if (state.moveMode !== 'real_ar' || state.phase !== 'explore') return;
+            const { latitude, longitude } = pos.coords;
+            if (world3d.lastGps) {
+              const dLat = (latitude - world3d.lastGps.lat) * 111320;
+              const dLng = (longitude - world3d.lastGps.lng) * 111320 * Math.cos(latitude * Math.PI / 180);
+              const moved = Math.hypot(dLat, dLng);
+              if (moved > 1.2 && moved < 25) {
+                registerRealStep();
+              }
+            }
+            world3d.lastGps = { lat: latitude, lng: longitude };
+          }, () => {}, { enableHighAccuracy: true, maximumAge: 2000 });
+        } catch (e) {}
+      }
+    }
+
+    async function setMoveMode(mode) {
+      state.moveMode = mode;
+      writeSave();
+      updateMoveModeUI();
+      if (mode === 'real_ar') {
+        world3d.baseHeading = null;
+        await enableRealArSensors();
+        if (!state.cameraActive) {
+          startCameraStream(); // Auto-enable real camera for authentic AR walking!
+        }
+        playTone(620, 0.12, 'triangle', 880);
+        setBanner('🏃 직접 걷기 AR 모드! 몸을 돌리고 걸으면 지우가 그대로 따라 움직여요!', 3600);
+      } else {
+        world3d.viewHeading = 0;
+        world3d.walkImpulse = 0;
+        playTone(460, 0.1, 'triangle', 580);
+        setBanner('🎮 앉아서 이동 모드! 방향키나 왼쪽 아래 버튼으로 지우를 움직여 보세요!');
+      }
+    }
+
+    function updateMoveModeUI() {
+      const seatedBtn = document.getElementById('modeSeatedBtn');
+      const walkBtn = document.getElementById('modeWalkBtn');
+      const dpadBox = document.getElementById('dpadBox');
+      const realHud = document.getElementById('realArWalkHud');
+
+      if (state.moveMode === 'real_ar') {
+        seatedBtn.className = 'text-xs font-bold px-2 py-1 rounded-md text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition whitespace-nowrap';
+        walkBtn.className = 'text-xs font-black px-2 py-1 rounded-md bg-emerald-500 text-slate-950 transition whitespace-nowrap';
+        if (dpadBox) dpadBox.classList.add('hidden');
+        if (realHud) realHud.classList.remove('hidden');
+      } else {
+        seatedBtn.className = 'text-xs font-black px-2 py-1 rounded-md bg-amber-400 text-slate-950 transition whitespace-nowrap';
+        walkBtn.className = 'text-xs font-bold px-2 py-1 rounded-md text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition whitespace-nowrap';
+        if (dpadBox) dpadBox.classList.remove('hidden');
+        if (realHud) realHud.classList.add('hidden');
+      }
     }
 
     // =========================================================================
@@ -1090,6 +1321,7 @@
         if (Array.isArray(data.completedDex)) state.completedDex = new Set(data.completedDex);
         if (Array.isArray(data.perks)) state.perks = new Set(data.perks);
         if (typeof data.muted === 'boolean') state.muted = data.muted;
+        if (data.moveMode === 'seated' || data.moveMode === 'real_ar') state.moveMode = data.moveMode;
       } catch (e) {}
     }
     function writeSave() {
@@ -1100,7 +1332,8 @@
           reputation: state.reputation,
           completedDex: Array.from(state.completedDex),
           perks: Array.from(state.perks),
-          muted: state.muted
+          muted: state.muted,
+          moveMode: state.moveMode
         }));
       } catch (e) {}
     }
@@ -1159,7 +1392,11 @@
       if (state.phase === 'title') return '🍹 실제 카메라를 켜고 지우의 AR 포켓몬 주스 가게를 열어 보세요!';
       if (state.phase === 'story_welcome') return '🔔 딸랑~ 새 손님이 가게 문을 열고 들어왔어요!';
       if (state.phase === 'story_order') return '📋 오늘의 주문 메뉴와 필요한 재료를 확인해 보세요!';
-      if (state.phase === 'explore') return '🧭 레이더의 황금빛 신호를 따라 지우를 걸어가게 해 숨은 과일을 찾으세요!';
+      if (state.phase === 'explore') {
+        return state.moveMode === 'real_ar'
+          ? '🏃 몸을 돌려 레이더의 황금빛 쪽으로 걸어가면 지우가 따라 걸어요!'
+          : '🧭 레이더의 황금빛 신호를 따라 방향키로 지우를 걸어가게 해 과일을 찾으세요!';
+      }
       if (state.phase === 'blend') return state.lastSkillText || '⚔️ 아이언테일과 ⚡ 100만볼트 버튼으로 주스를 완성해요!';
       if (state.phase === 'done') return '🎉 주문 완료! 목표 수익을 모으면 레벨업과 특별 보상이 열려요!';
       return '😅 가게 평판을 회복해서 다시 도전해 봐요!';
@@ -1252,8 +1489,16 @@
       reader.readAsDataURL(file);
     }
 
-    async function beginShopDay(withCamera) {
-      if (withCamera && !state.cameraActive) await startCameraStream();
+    async function beginShopDay(mode) {
+      if (mode === 'real_ar') {
+        state.moveMode = 'real_ar';
+        updateMoveModeUI();
+        await enableRealArSensors();
+        if (!state.cameraActive) await startCameraStream();
+      } else {
+        state.moveMode = 'seated';
+        updateMoveModeUI();
+      }
       state.currentNeeds = computeOrderNeeds(currentCustomer());
       playDoorBell();
       state.phase = 'story_welcome';
@@ -1610,6 +1855,7 @@
 
     function render() {
       updateHud();
+      updateMoveModeUI();
       updateWaitUI();
       updateUnifiedBanner();
       renderRecipeStrip();
@@ -1637,11 +1883,11 @@
 
       // TITLE
       if (state.phase === 'title') {
-        phasePill.textContent = '🍹 지우의 AR 주스 가게 v4';
+        phasePill.textContent = '🍹 지우의 AR 주스 가게 v6';
         stageContent.innerHTML = `
           <div class="anim-pop flex flex-col items-center text-center gap-3 max-w-md pointer-events-auto">
             <div class="px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-black shadow">
-              🧭 v4 · 숨은 3D 과일 탐색 &amp; 타이밍 캐치
+              🏃 진짜 걷기 AR · 🎮 앉아서 이동 듀얼 모드!
             </div>
             <h1 class="text-2xl sm:text-3xl font-black text-white drop-shadow-[0_3px_10px_rgba(0,0,0,0.85)]">
               지우의 AR 포켓몬 주스 가게
@@ -1651,17 +1897,17 @@
               <img src="${SPRITES.pikachu}" alt="피카츄" class="poke-real w-24 h-24 sm:w-28 sm:h-28 object-contain -ml-3" />
             </div>
             <div class="bg-black/75 backdrop-blur-md text-white px-4 py-2 rounded-2xl text-xs sm:text-sm font-semibold border border-white/20 leading-relaxed">
-              레이더로 숨은 3D 과일을 찾아 <span class="text-amber-300 font-black">타이밍 볼 캐치!</span><br/>
-              수익이 모이면 레벨업하고, 더 많은 손님 도전에 맞서 보세요!
+              <span class="text-emerald-300 font-black">🏃 직접 걷기 AR</span>로 진짜 집 안을 걸어 다니거나,<br/>
+              <span class="text-amber-300 font-black">🎮 앉아서 이동</span>으로 편하게 숨은 3D 과일을 찾아 보세요!
             </div>
           </div>
         `;
         actionRow.innerHTML = `
-          <button onclick="beginShopDay(true)" class="flex-1 py-2.5 px-3 rounded-xl bg-sky-600 text-white text-sm font-black shadow hover:bg-sky-500 transition whitespace-nowrap">
-            📷 카메라 켜고 영업 시작!
+          <button onclick="beginShopDay('real_ar')" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-black shadow hover:bg-emerald-500 transition whitespace-nowrap">
+            🏃 직접 걸으며 진짜 AR 시작!
           </button>
-          <button onclick="beginShopDay(false)" class="flex-1 py-2.5 px-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-black shadow hover:opacity-95 transition whitespace-nowrap">
-            🚀 바로 영업 시작!
+          <button onclick="beginShopDay('seated')" class="flex-1 py-2.5 px-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-black shadow hover:opacity-95 transition whitespace-nowrap">
+            🎮 앉아서 방향키로 시작!
           </button>
         `;
       }
