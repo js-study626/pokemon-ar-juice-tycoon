@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>🍹 지우의 AR 포켓몬 주스 가게 v2</title>
+  <title>🍹 지우의 AR 포켓몬 주스 가게 v3 (3D 워킹 AR)</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
   <style>
     :root {
       --background: #0b1120;
@@ -19,10 +20,6 @@
       --secondary-foreground: #f1f5f9;
     }
     * { box-sizing: border-box; word-break: keep-all; }
-    @keyframes floatDrift {
-      0%, 100% { transform: translate(-50%, 0px) scale(1); }
-      50% { transform: translate(-50%, -8px) scale(1.05); }
-    }
     @keyframes customerWalkIn {
       0% { transform: translateX(90px) scale(0.85); opacity: 0; }
       55% { transform: translateX(-6px) translateY(-10px) scale(1.04); opacity: 1; }
@@ -57,73 +54,56 @@
       70% { transform: scale(1.04); opacity: 1; }
       100% { transform: scale(1); opacity: 1; }
     }
-    @keyframes ballThrow {
-      0% { transform: translate(0, 0) scale(1.1) rotate(0deg); opacity: 1; }
-      55% { transform: translate(var(--tx), var(--ty)) scale(0.85) rotate(360deg); opacity: 1; }
-      70% { transform: translate(var(--tx), var(--ty)) scale(0.95) rotate(340deg); opacity: 1; }
-      85% { transform: translate(var(--tx), var(--ty)) scale(0.95) rotate(385deg); opacity: 1; }
-      100% { transform: translate(var(--tx), var(--ty)) scale(1.45) rotate(400deg); opacity: 0; }
-    }
     @keyframes complainPop {
       0% { transform: translateY(8px) scale(0.85); opacity: 0; }
       20% { transform: translateY(0) scale(1.04); opacity: 1; }
       82% { transform: translateY(-3px) scale(1); opacity: 1; }
       100% { transform: translateY(-12px) scale(0.95); opacity: 0; }
     }
-    @keyframes scanLine {
-      0% { top: 0%; opacity: 0.25; }
-      50% { opacity: 0.6; }
-      100% { top: 100%; opacity: 0.25; }
-    }
-    @keyframes explorerSearch {
-      0%, 100% { transform: translateX(0px) translateY(0px) rotate(0deg); }
-      25% { transform: translateX(-6px) translateY(-4px) rotate(-2deg); }
-      50% { transform: translateX(0px) translateY(0px) rotate(0deg); }
-      75% { transform: translateX(6px) translateY(-4px) rotate(2deg); }
-    }
-    .anim-float { animation: floatDrift 2.6s ease-in-out infinite; }
-    .anim-search { animation: explorerSearch 2.4s ease-in-out infinite; }
     .anim-walkin { animation: customerWalkIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
     .anim-hop { animation: hop 0.46s ease-out; }
     .anim-shake { animation: shakeHard 0.42s ease-in-out; }
     .anim-pop { animation: popIn 0.28s ease-out forwards; }
     .anim-slash { animation: slashFX 0.48s ease-out forwards; }
     .anim-thunder { animation: thunderFX 0.56s ease-out forwards; }
-    .anim-ball { animation: ballThrow 0.56s cubic-bezier(0.2, 0.85, 0.3, 1) forwards; }
     .anim-complain { animation: complainPop 1.9s ease-out forwards; }
-    .anim-scan { animation: scanLine 3.6s linear infinite; }
     .poke-real { filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.52)); }
     .juice-ball {
       background: linear-gradient(180deg, #ef4444 0%, #ef4444 46%, #111827 46%, #111827 54%, #ffffff 54%, #ffffff 100%);
+    }
+    .dpad-btn {
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
     }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 select-none">
   <div class="max-w-4xl mx-auto p-2.5 sm:p-4 space-y-2.5">
-    <!-- Top Tycoon HUD Header -->
+    <!-- Compact Top Tycoon HUD Header -->
     <header class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] shadow-sm">
       <div class="flex items-center gap-1.5 min-w-0">
-        <a id="hubBackBtn" href="https://js-study626.github.io/ian-game-center/" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition whitespace-nowrap shrink-0">
-          🏠 게임 센터
+        <a id="hubBackBtn" href="https://js-study626.github.io/ian-game-center/" class="text-xs font-bold px-2 py-1 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition whitespace-nowrap shrink-0">
+          🏠 센터
         </a>
         <span class="text-sm sm:text-base font-black tracking-tight truncate">🍹 AR 포켓몬 주스 가게</span>
         <span id="dexChip" class="text-xs font-bold px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] tabular-nums whitespace-nowrap shrink-0">도감 0/4</span>
       </div>
 
-      <div class="flex flex-wrap items-center gap-1.5">
-        <div class="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/35 text-xs font-black tabular-nums whitespace-nowrap shrink-0">
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <div class="flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500/15 border border-amber-500/35 text-xs font-black tabular-nums whitespace-nowrap shrink-0">
           <span>💰</span><span id="coinText">0원</span>
         </div>
-        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-xs font-black tabular-nums whitespace-nowrap shrink-0">
+        <div class="flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-xs font-black tabular-nums whitespace-nowrap shrink-0">
           <span>⭐</span><span id="repText">100</span>
-          <div class="w-10 h-2 rounded-full bg-black/25 overflow-hidden">
+          <div class="w-8 sm:w-10 h-2 rounded-full bg-black/25 overflow-hidden">
             <div id="repBar" class="h-full bg-emerald-500 transition-all duration-300" style="width:100%"></div>
           </div>
         </div>
-        <button onclick="openMenuModal()" class="text-xs font-bold px-2 py-1 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition whitespace-nowrap shrink-0">
-          📋 메뉴판
+        <button onclick="openMenuModal()" class="text-xs font-bold px-2 py-1 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] whitespace-nowrap shrink-0">
+          📋 메뉴
         </button>
-        <button onclick="openShop()" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition shadow-sm whitespace-nowrap shrink-0">
+        <button onclick="openShop()" class="text-xs font-bold px-2 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] shadow-sm whitespace-nowrap shrink-0">
           🛍️ 상점
         </button>
         <button id="muteBtn" onclick="toggleMute()" title="소리 켜기/끄기" class="text-xs font-bold px-2 py-1 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] whitespace-nowrap shrink-0">
@@ -153,12 +133,17 @@
       </div>
     </div>
 
-    <!-- Main Full-Size AR Camera Viewport -->
-    <main id="arStage" class="relative w-full h-[460px] sm:h-[510px] rounded-2xl overflow-hidden border-2 border-[var(--border)] bg-slate-900 shadow-lg touch-none">
-      <!-- Fallback AR Grid Background -->
-      <div id="fallbackBg" class="absolute inset-0 pointer-events-none" style="background: radial-gradient(circle at 50% 35%, #1e3a5f 0%, #0f172a 70%, #020617 100%);">
-        <div class="absolute inset-0 opacity-25" style="background-image: linear-gradient(rgba(56,189,248,0.28) 1px, transparent 1px), linear-gradient(90deg, rgba(56,189,248,0.28) 1px, transparent 1px); background-size: 32px 32px;"></div>
-        <div class="anim-scan absolute left-0 right-0 h-0.5 bg-sky-400/70 shadow-[0_0_12px_#38bdf8]"></div>
+    <!-- Main Full-Size AR + 3D World Viewport -->
+    <main id="arStage" class="relative w-full h-[470px] sm:h-[520px] rounded-2xl overflow-hidden border-2 border-[var(--border)] bg-slate-900 shadow-lg touch-none">
+      <!-- Fallback Scenic Outdoor Meadow + Sky Background (when camera is off) -->
+      <div id="fallbackBg" class="absolute inset-0 pointer-events-none" style="background: linear-gradient(180deg, #1d4ed8 0%, #38bdf8 40%, #bae6fd 52%, #4ade80 53%, #15803d 100%);">
+        <svg viewBox="0 0 800 500" preserveAspectRatio="none" class="w-full h-full opacity-90">
+          <circle cx="660" cy="76" r="36" fill="#fef08a" opacity="0.9"/>
+          <ellipse cx="170" cy="82" rx="68" ry="22" fill="white" opacity="0.72"/>
+          <ellipse cx="440" cy="64" rx="54" ry="18" fill="white" opacity="0.65"/>
+          <path d="M0 265 Q180 215 390 255 T800 248 L800 500 L0 500 Z" fill="#22c55e" opacity="0.55"/>
+          <path d="M0 278 Q240 245 500 272 T800 264 L800 500 L0 500 Z" fill="#16a34a" opacity="0.65"/>
+        </svg>
       </div>
 
       <!-- Real Device Camera Video -->
@@ -167,43 +152,46 @@
       <!-- Custom House Photo -->
       <img id="housePhoto" alt="우리 집 배경" class="hidden absolute inset-0 w-full h-full object-cover pointer-events-none" />
 
-      <!-- Top Store Awning Decoration (Non-overlapping Dedicated Strip!) -->
-      <div id="topGarlandLayer" class="hidden absolute top-0 inset-x-0 z-20 flex items-center justify-center py-0.5 bg-gradient-to-r from-amber-500/80 via-pink-500/80 to-sky-500/80 text-white text-xs font-black tracking-widest shadow pointer-events-none">
+      <!-- Three.js Transparent 3D World Canvas (Active in Phase 2: 3rd-person Walking Ash + Pikachu + 3D Fruits!) -->
+      <canvas id="ar3dCanvas" class="hidden absolute inset-0 w-full h-full z-15"></canvas>
+
+      <!-- Top Store Awning Decoration -->
+      <div id="topGarlandLayer" class="hidden absolute top-0 inset-x-0 z-30 flex items-center justify-center py-0.5 bg-gradient-to-r from-amber-500/85 via-pink-500/85 to-sky-500/85 text-white text-xs font-black tracking-widest shadow pointer-events-none">
         🎊 🌈 ✨ 지우의 포켓몬 주스 가게 ✨ 🌈 🎊
       </div>
 
-      <!-- Side Counter Decorations (Bottom Left & Right, never overlapping HUD!) -->
-      <div id="sideDecoLayer" class="hidden absolute bottom-12 inset-x-3 z-10 flex items-end justify-between pointer-events-none text-2xl drop-shadow-md">
+      <!-- Side Counter Decorations -->
+      <div id="sideDecoLayer" class="hidden absolute bottom-12 inset-x-3 z-20 flex items-end justify-between pointer-events-none text-2xl drop-shadow-md">
         <span>🪴🎈</span>
         <span>⚡🪴</span>
       </div>
 
       <!-- AR Viewfinder Reticles -->
-      <div class="absolute inset-3 pointer-events-none z-10">
+      <div class="absolute inset-2.5 pointer-events-none z-20">
         <div class="absolute top-0 left-0 w-5 h-5 border-t-2 border-l-2 border-white/75 rounded-tl-md"></div>
         <div class="absolute top-0 right-0 w-5 h-5 border-t-2 border-r-2 border-white/75 rounded-tr-md"></div>
         <div class="absolute bottom-0 left-0 w-5 h-5 border-b-2 border-l-2 border-white/75 rounded-bl-md"></div>
         <div class="absolute bottom-0 right-0 w-5 h-5 border-b-2 border-r-2 border-white/75 rounded-br-md"></div>
       </div>
 
-      <!-- Top HUD Overlay inside AR Stage (Reserved Top 82px Zone) -->
-      <div id="stageTopHud" class="absolute top-6 left-3 right-3 flex items-start justify-between gap-2 z-30 pointer-events-none">
-        <div class="flex flex-col gap-1 min-w-0">
-          <span id="phasePill" class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-black/70 text-white backdrop-blur-sm w-fit whitespace-nowrap">
+      <!-- Top HUD Overlay (Clean two-column row, zero collision at 390px) -->
+      <div id="stageTopHud" class="absolute top-3 left-3 right-3 flex items-start justify-between gap-2 z-30 pointer-events-none">
+        <div class="flex flex-col gap-1 min-w-0 max-w-[54%]">
+          <span id="phasePill" class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-black/70 text-white backdrop-blur-sm w-fit max-w-full truncate">
             🍹 지우의 주스 가게
           </span>
           <span id="lockPill" class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-600/95 text-white w-fit shadow whitespace-nowrap">
-            🔓 영업 준비 완료
+            🔓 영업 준비
           </span>
         </div>
 
         <!-- Waiting Customer Patience Panel -->
-        <div id="waitPanel" class="hidden pointer-events-auto flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-black/75 text-white backdrop-blur-md border border-white/20 shadow-md shrink-0">
+        <div id="waitPanel" class="hidden pointer-events-auto flex items-center gap-1.5 px-2 py-1 rounded-xl bg-black/75 text-white backdrop-blur-md border border-white/20 shadow-md shrink-0">
           <img id="waitPokeImg" src="" alt="대기 손님" class="w-8 h-8 object-contain shrink-0" />
-          <div class="w-[96px] sm:w-[116px]">
+          <div class="w-[92px] sm:w-[112px]">
             <div class="flex items-center justify-between text-xs font-bold gap-1">
-              <span id="waitName" class="truncate">대기</span>
-              <span id="waitSec" class="tabular-nums text-amber-300 whitespace-nowrap shrink-0">26초</span>
+              <span id="waitName" class="truncate">꼬부기</span>
+              <span id="waitSec" class="tabular-nums text-amber-300 whitespace-nowrap shrink-0">28초</span>
             </div>
             <div class="w-full h-1.5 rounded-full bg-white/20 overflow-hidden mt-1">
               <div id="waitBar" class="h-full bg-emerald-400 transition-all duration-300" style="width:100%"></div>
@@ -215,19 +203,52 @@
       <!-- Floating Complaint Bubble -->
       <div id="complainLayer" class="absolute top-[74px] right-3 z-40 pointer-events-none"></div>
 
-      <!-- Safe-Zone Random AR Fruit Spawn Field (Phase 2 ONLY: top 92px to bottom 175px!) -->
-      <div id="spawnField" class="hidden absolute left-2 right-2 top-[92px] bottom-[168px] z-20 pointer-events-none"></div>
-
-      <!-- Ball Throw FX Layer -->
-      <div id="ballFxLayer" class="absolute inset-0 z-40 pointer-events-none overflow-hidden"></div>
-
-      <!-- Skill VFX Layer -->
+      <!-- Skill VFX Layer (Phase 3) -->
       <div id="vfxLayer" class="absolute inset-0 z-40 pointer-events-none flex items-center justify-center"></div>
 
-      <!-- Main Stage Content -->
+      <!-- Phase 2 Walking Controls Overlay (Left D-Pad + Right Ball Throw + Ordering Customer Side Badge) -->
+      <div id="walkControls" class="hidden absolute inset-0 z-30 pointer-events-none">
+        <!-- Ordering Customer Tucked on the Right Side -->
+        <div class="absolute right-3 top-[80px] flex flex-col items-center bg-black/60 backdrop-blur-sm px-2 py-1.5 rounded-xl border border-amber-400/50 shadow">
+          <img id="sideOrderImg" src="" alt="주문 손님" class="w-11 h-11 object-contain" />
+          <span id="sideOrderLabel" class="text-xs font-bold text-amber-300 whitespace-nowrap">피카츄 대기</span>
+        </div>
+
+        <!-- Proximity Indicator Pill -->
+        <div id="nearPill" class="hidden absolute top-[82px] left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-black shadow-lg animate-bounce whitespace-nowrap">
+          ⭐ 가까이 왔어요! 볼을 던지거나 부딪혀 잡으세요!
+        </div>
+
+        <!-- Bottom-Left Touch D-Pad (Walk Ash!) -->
+        <div class="pointer-events-auto absolute bottom-12 left-3 grid grid-cols-3 gap-1 w-[114px] h-[114px]">
+          <div></div>
+          <button data-dir="up" class="dpad-btn rounded-xl bg-black/65 border border-white/30 text-white text-base font-black flex items-center justify-center active:bg-amber-400 active:text-slate-950 shadow">▲</button>
+          <div></div>
+          <button data-dir="left" class="dpad-btn rounded-xl bg-black/65 border border-white/30 text-white text-base font-black flex items-center justify-center active:bg-amber-400 active:text-slate-950 shadow">◀</button>
+          <div class="rounded-full bg-black/45 border border-white/20 flex items-center justify-center text-xs text-white/80 font-bold">이동</div>
+          <button data-dir="right" class="dpad-btn rounded-xl bg-black/65 border border-white/30 text-white text-base font-black flex items-center justify-center active:bg-amber-400 active:text-slate-950 shadow">▶</button>
+          <div></div>
+          <button data-dir="down" class="dpad-btn rounded-xl bg-black/65 border border-white/30 text-white text-base font-black flex items-center justify-center active:bg-amber-400 active:text-slate-950 shadow">▼</button>
+          <div></div>
+        </div>
+
+        <!-- Bottom-Right Poké/Juice Ball Throw Button -->
+        <div class="pointer-events-auto absolute bottom-12 right-3 flex flex-col items-center gap-1">
+          <button
+            onclick="throwBallAtNearest()"
+            aria-label="주스 볼 던지기"
+            class="juice-ball w-16 h-16 rounded-full border-[3px] border-slate-900 shadow-[0_8px_22px_rgba(0,0,0,0.65)] flex items-center justify-center active:scale-90 transition cursor-pointer"
+          >
+            <div class="w-5 h-5 rounded-full bg-white border-[3px] border-slate-900"></div>
+          </button>
+          <span class="px-2 py-0.5 rounded-full bg-black/75 text-amber-300 text-xs font-black whitespace-nowrap">🔴 볼 던지기!</span>
+        </div>
+      </div>
+
+      <!-- Main Stage Content (Title, Story, Blend, Done, GameOver) -->
       <div id="stageContent" class="relative z-20 w-full h-full flex flex-col items-center justify-center px-3 pt-16 pb-11 pointer-events-none"></div>
 
-      <!-- Unified Bottom Status / Toast Banner (Single slot — NEVER overlaps!) -->
+      <!-- Unified Bottom Status Banner -->
       <div class="absolute bottom-2.5 inset-x-3 z-40 flex justify-center pointer-events-none">
         <div id="unifiedBanner" class="px-3.5 py-1 rounded-full bg-black/80 text-white text-xs font-bold shadow-md text-center max-w-full truncate border border-white/15">
           🍹 오늘도 신나는 AR 포켓몬 주스 가게를 열어 볼까요?
@@ -285,9 +306,8 @@
       charmander: "./assets/charmander_ar.png"
     };
 
-    const SAVE_KEY = 'ian_ar_juice_tycoon_v2';
+    const SAVE_KEY = 'ian_ar_juice_tycoon_v3';
 
-    // Korean particle helper (은/는, 이/가)
     function hasBatchim(word) {
       if (!word) return false;
       const code = word.charCodeAt(word.length - 1);
@@ -339,7 +359,6 @@
         name: '피카츄',
         recipeName: '100만볼트 망고 얼음 주스',
         storyLine: '피카피카! 오늘 모험하느라 전기가 다 떨어졌어… 상큼한 100만볼트 망고 얼음 주스 한 잔 주세요!',
-        greetReply: '어서 오세요, 피카츄! 지금 바로 신선한 재료를 구해 만들어 드릴게요!',
         needs: ['mango', 'ice'],
         basePrice: 150,
         juiceColor: '#fbbf24',
@@ -350,7 +369,6 @@
         name: '꼬부기',
         recipeName: '물대포 블루베리 쿨러',
         storyLine: '꼬북꼬북! 수영 연습하고 왔더니 목이 너무 말라요! 시원한 물대포 블루베리 쿨러 주세요!',
-        greetReply: '어서 오세요, 꼬부기! 얼음 동동 띄운 블루베리 쿨러, 금방 준비해 드릴게요!',
         needs: ['blueberry', 'ice'],
         basePrice: 170,
         juiceColor: '#38bdf8',
@@ -361,7 +379,6 @@
         name: '이브이',
         recipeName: '눈꽃 딸기 꿀 스무디',
         storyLine: '이브이~! 달콤하고 부드러운 주스가 먹고 싶어요! 눈꽃 딸기 꿀 스무디 한 잔 부탁해요!',
-        greetReply: '어서 오세요, 이브이! 달콤한 딸기랑 꿀시럽을 찾아서 최고로 맛있게 만들어 드릴게요!',
         needs: ['strawberry', 'honey'],
         basePrice: 190,
         juiceColor: '#f472b6',
@@ -372,7 +389,6 @@
         name: '파이리',
         recipeName: '불꽃 레몬 망고 에이드',
         storyLine: '파이파이! 꼬리 불꽃이 활활 타오르게 짜릿한 불꽃 레몬 망고 에이드 한 잔 주세요!',
-        greetReply: '어서 오세요, 파이리! 짜릿한 레몬과 태양 망고로 기운이 펄펄 나게 만들어 드릴게요!',
         needs: ['lemon', 'mango'],
         basePrice: 200,
         juiceColor: '#fb923c',
@@ -405,18 +421,718 @@
       cameraStream: null,
       facingMode: 'environment',
       housePhotoUrl: null,
-      waitMaxSec: 28,
-      waitRemaining: 28,
+      waitMaxSec: 32,
+      waitRemaining: 32,
       complainTicks: 0,
-      spawns: [],
       bannerOverride: null
     };
 
     let waitInterval = null;
     let bannerTimer = null;
-    let swipeState = { dragging: false, startX: 0, startY: 0 };
 
-    // Load & Save Progress
+    // =========================================================================
+    // THREE.JS 3RD-PERSON BACK-VIEW WALKING ASH + PIKACHU + 3D FRUITS AR ENGINE
+    // =========================================================================
+    const keys = { up: false, down: false, left: false, right: false };
+    const world3d = {
+      initialized: false,
+      running: false,
+      scene: null,
+      camera: null,
+      renderer: null,
+      ash: null,
+      ashParts: {},
+      pikachu: null,
+      pikaParts: {},
+      fruits: [],
+      balls: [],
+      sparkles: [],
+      raycaster: null,
+      clock: null,
+      walkTime: 0,
+      ashPos: { x: 0, z: 4.5, yaw: Math.PI }, // Facing forward (-Z) away from camera!
+      pikaPos: { x: 1.35, z: 5.1 },
+      nearestFruit: null
+    };
+
+    function build3DAsh() {
+      const group = new THREE.Group();
+
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xf6c9a0, roughness: 0.65 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: 0x1e1b18, roughness: 0.7 });
+      const capRedMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.55 });
+      const capWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 });
+      const blackMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.65 });
+      const vestMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.55 }); // Iconic red/blue jacket style
+      const shirtMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 });
+      const jeansMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.75 });
+      const shoeMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.5 });
+      const bagYellowMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.45 });
+      const bagDarkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+
+      // Soft ground contact shadow
+      const shadow = new THREE.Mesh(
+        new THREE.CircleGeometry(0.65, 24),
+        new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 })
+      );
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.position.y = 0.02;
+      group.add(shadow);
+
+      // Legs (pivoted at hip y = 0.9)
+      function makeLeg(xOff) {
+        const legPivot = new THREE.Group();
+        legPivot.position.set(xOff, 0.88, 0);
+        const legMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.52, 6, 12), jeansMat);
+        legMesh.position.y = -0.34;
+        legPivot.add(legMesh);
+        const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.38), shoeMat);
+        shoe.position.set(0, -0.74, 0.06);
+        legPivot.add(shoe);
+        const sole = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.05, 0.39), capWhiteMat);
+        sole.position.set(0, -0.81, 0.06);
+        legPivot.add(sole);
+        return legPivot;
+      }
+      const leftLeg = makeLeg(-0.18);
+      const rightLeg = makeLeg(0.18);
+      group.add(leftLeg, rightLeg);
+
+      // Body / Torso (starts at y = 0.9 to 1.62)
+      const bodyGroup = new THREE.Group();
+      bodyGroup.position.y = 1.26;
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.72, 0.36), vestMat);
+      bodyGroup.add(torso);
+      const shirtInner = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.71, 0.38), shirtMat);
+      shirtInner.position.z = 0.01;
+      bodyGroup.add(shirtInner);
+
+      // Iconic Yellow Backpack on Ash's back (-Z in local space -> wait: Ash faces +Z locally, rotated Math.PI so back faces camera!)
+      // Local forward = +Z, Local back = -Z
+      const bagGroup = new THREE.Group();
+      bagGroup.position.set(0, 0.02, -0.28);
+      const bagMain = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.62, 0.28), bagYellowMat);
+      bagGroup.add(bagMain);
+      const bagArch = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.035, 8, 16, Math.PI), bagDarkMat);
+      bagArch.position.set(0, 0.06, -0.145);
+      bagGroup.add(bagArch);
+      const bagStripe = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.06, 0.04), bagDarkMat);
+      bagStripe.position.set(0, -0.14, -0.14);
+      bagGroup.add(bagStripe);
+      // Side pockets
+      const pocketL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.28, 0.2), bagYellowMat);
+      pocketL.position.set(-0.34, -0.1, 0);
+      const pocketR = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.28, 0.2), bagYellowMat);
+      pocketR.position.set(0.34, -0.1, 0);
+      const pocketStripeR = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.06, 0.21), capRedMat);
+      pocketStripeR.position.set(0.34, -0.08, 0);
+      // Shoulder straps
+      const strapL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.56, 0.44), bagYellowMat);
+      strapL.position.set(-0.22, 0.08, 0.22);
+      const strapR = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.56, 0.44), bagYellowMat);
+      strapR.position.set(0.22, 0.08, 0.22);
+      bagGroup.add(pocketL, pocketR, pocketStripeR, strapL, strapR);
+      bodyGroup.add(bagGroup);
+
+      // Arms
+      function makeArm(xOff) {
+        const armPivot = new THREE.Group();
+        armPivot.position.set(xOff, 0.28, 0);
+        const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.22, 6, 10), shirtMat);
+        sleeve.position.y = -0.12;
+        armPivot.add(sleeve);
+        const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.3, 6, 10), skinMat);
+        forearm.position.y = -0.38;
+        armPivot.add(forearm);
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.08, 10), blackMat);
+        band.position.y = -0.5;
+        armPivot.add(band);
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 10), skinMat);
+        hand.position.y = -0.6;
+        armPivot.add(hand);
+        return armPivot;
+      }
+      const leftArm = makeArm(-0.44);
+      const rightArm = makeArm(0.44);
+      bodyGroup.add(leftArm, rightArm);
+
+      // Head & Iconic Red Cap (with back adjuster strap!)
+      const headGroup = new THREE.Group();
+      headGroup.position.y = 0.64;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 18), skinMat);
+      headGroup.add(head);
+
+      // Dark spiky hair tufts under cap back & sides
+      const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.33, 16, 16), hairMat);
+      hairBack.position.set(0, 0.02, -0.05);
+      headGroup.add(hairBack);
+      [-0.24, -0.12, 0, 0.12, 0.24].forEach((hx, i) => {
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.24, 6), hairMat);
+        spike.position.set(hx, -0.08, -0.26);
+        spike.rotation.x = -0.8;
+        spike.rotation.z = hx * 1.4;
+        headGroup.add(spike);
+      });
+
+      // Red Cap Crown + White Front + Red Visor + Back Adjuster Slot
+      const capDome = new THREE.Mesh(new THREE.SphereGeometry(0.35, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.56), capRedMat);
+      capDome.position.y = 0.06;
+      headGroup.add(capDome);
+      const capFront = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.18, 0.14), capWhiteMat);
+      capFront.position.set(0, 0.16, 0.29);
+      headGroup.add(capFront);
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.28), capRedMat);
+      visor.position.set(0, 0.08, 0.36);
+      headGroup.add(visor);
+      const backStrap = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.09, 0.06), blackMat);
+      backStrap.position.set(0, 0.07, -0.34);
+      headGroup.add(backStrap);
+
+      bodyGroup.add(headGroup);
+      group.add(bodyGroup);
+
+      world3d.ashParts = { leftLeg, rightLeg, leftArm, rightArm, bodyGroup, headGroup };
+      return group;
+    }
+
+    function build3DPikachu() {
+      const g = new THREE.Group();
+      const yellow = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.45 });
+      const black = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+      const red = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 });
+      const brown = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.7 });
+
+      const shadow = new THREE.Mesh(
+        new THREE.CircleGeometry(0.42, 18),
+        new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3 })
+      );
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.position.y = 0.02;
+      g.add(shadow);
+
+      const body = new THREE.Group();
+      const torso = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 16), yellow);
+      torso.scale.set(0.95, 1.15, 0.88);
+      torso.position.y = 0.42;
+      body.add(torso);
+
+      // Brown back stripes
+      const stripe1 = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.07, 0.12), brown);
+      stripe1.position.set(0, 0.5, -0.26);
+      const stripe2 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.07, 0.12), brown);
+      stripe2.position.set(0, 0.34, -0.26);
+      body.add(stripe1, stripe2);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), yellow);
+      head.position.y = 0.86;
+      body.add(head);
+
+      // Ears
+      function makeEar(dir) {
+        const ear = new THREE.Group();
+        ear.position.set(dir * 0.16, 1.08, 0);
+        ear.rotation.z = -dir * 0.35;
+        const base = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.36, 10), yellow);
+        base.position.y = 0.14;
+        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.14, 10), black);
+        tip.position.y = 0.27;
+        ear.add(base, tip);
+        return ear;
+      }
+      body.add(makeEar(-1), makeEar(1));
+
+      // Cheeks
+      const cheekL = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), red);
+      cheekL.position.set(-0.2, 0.8, 0.2);
+      const cheekR = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), red);
+      cheekR.position.set(0.2, 0.8, 0.2);
+      body.add(cheekL, cheekR);
+
+      // Lightning Tail
+      const tail = new THREE.Group();
+      tail.position.set(0, 0.34, -0.32);
+      const t1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.24, 0.06), brown);
+      t1.position.set(0.06, 0.08, -0.06);
+      t1.rotation.z = -0.5;
+      const t2 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.32, 0.06), yellow);
+      t2.position.set(0.16, 0.28, -0.14);
+      t2.rotation.z = -0.35;
+      tail.add(t1, t2);
+      body.add(tail);
+
+      g.add(body);
+      world3d.pikaParts = { body, tail };
+      return g;
+    }
+
+    function build3DFruitMesh(ingId, isNeeded) {
+      const root = new THREE.Group();
+      const obj = new THREE.Group();
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.4 });
+
+      if (ingId === 'mango') {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(0.42, 20, 20), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.25, metalness: 0.08 }));
+        m.scale.set(0.85, 1.2, 0.85);
+        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), leafMat);
+        leaf.scale.set(1.4, 0.4, 0.7);
+        leaf.position.set(0.18, 0.48, 0);
+        leaf.rotation.z = 0.4;
+        obj.add(m, leaf);
+      } else if (ingId === 'ice') {
+        const cube = new THREE.Mesh(
+          new THREE.BoxGeometry(0.72, 0.72, 0.72),
+          new THREE.MeshPhysicalMaterial({ color: 0x7dd3fc, roughness: 0.08, metalness: 0.1, transmission: 0.45, transparent: true, opacity: 0.88 })
+        );
+        cube.rotation.set(0.35, 0.5, 0.2);
+        const core = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.65 }));
+        core.rotation.copy(cube.rotation);
+        obj.add(cube, core);
+      } else if (ingId === 'strawberry') {
+        const berry = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.82, 18), new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3 }));
+        berry.rotation.x = Math.PI;
+        const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.1, 0.14, 8), leafMat);
+        crown.position.y = 0.42;
+        obj.add(berry, crown);
+      } else if (ingId === 'blueberry') {
+        const bMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.22, metalness: 0.12 });
+        [[-0.22, -0.1, 0], [0.22, -0.1, 0.08], [0, 0.2, -0.06]].forEach(([x, y, z]) => {
+          const b = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), bMat);
+          b.position.set(x, y, z);
+          obj.add(b);
+        });
+        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), leafMat);
+        leaf.scale.set(1.5, 0.35, 0.7);
+        leaf.position.set(0.15, 0.42, 0);
+        obj.add(leaf);
+      } else if (ingId === 'lemon') {
+        const lem = new THREE.Mesh(new THREE.SphereGeometry(0.4, 18, 18), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3 }));
+        lem.scale.set(1.3, 0.88, 0.88);
+        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 10), leafMat);
+        leaf.scale.set(1.4, 0.35, 0.7);
+        leaf.position.set(0.24, 0.36, 0);
+        obj.add(lem, leaf);
+      } else if (ingId === 'honey') {
+        const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.68, 18), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.2, metalness: 0.1 }));
+        const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.16, 16), new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.6 }));
+        lid.position.y = 0.4;
+        obj.add(jar, lid);
+      } else if (ingId === 'peach') {
+        const p = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 18), new THREE.MeshStandardMaterial({ color: 0xfb7185, roughness: 0.35 }));
+        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), leafMat);
+        leaf.scale.set(1.4, 0.35, 0.7);
+        leaf.position.set(0.2, 0.42, 0);
+        obj.add(p, leaf);
+      } else {
+        // Banana
+        const ban = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.13, 12, 20, Math.PI * 1.15), new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.35 }));
+        ban.rotation.z = -0.4;
+        obj.add(ban);
+      }
+
+      obj.position.y = 0.95;
+      root.add(obj);
+
+      // Ground glowing AR ring (Gold for needed recipe ingredient, Subtle white for bonus/decoy)
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.48, 0.68, 28),
+        new THREE.MeshBasicMaterial({
+          color: isNeeded ? 0xfbbf24 : 0xffffff,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: isNeeded ? 0.92 : 0.38
+        })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.04;
+      root.add(ring);
+
+      return { root, obj, ring };
+    }
+
+    function init3DWorld() {
+      if (world3d.initialized || typeof THREE === 'undefined') return;
+      const canvas = document.getElementById('ar3dCanvas');
+      const stage = document.getElementById('arStage');
+      const w = stage.clientWidth || 640;
+      const h = stage.clientHeight || 480;
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(56, w / h, 0.1, 100);
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(w, h, false);
+
+      // Studio + Sunlight lighting so Ash, Pikachu & 3D fruits pop cleanly over camera feed
+      const hemi = new THREE.HemisphereLight(0xffffff, 0x334155, 1.15);
+      scene.add(hemi);
+      const dir = new THREE.DirectionalLight(0xfffbeb, 1.35);
+      dir.position.set(5, 10, 7);
+      scene.add(dir);
+      const rim = new THREE.DirectionalLight(0x38bdf8, 0.55);
+      rim.position.set(-5, 4, -6);
+      scene.add(rim);
+
+      // Subtle translucent AR perspective grid floor (lets real camera show right through!)
+      const grid = new THREE.GridHelper(26, 26, 0x38bdf8, 0xffffff);
+      grid.material.transparent = true;
+      grid.material.opacity = 0.24;
+      grid.position.y = 0.01;
+      scene.add(grid);
+
+      const ash = build3DAsh();
+      scene.add(ash);
+
+      const pikachu = build3DPikachu();
+      scene.add(pikachu);
+
+      world3d.scene = scene;
+      world3d.camera = camera;
+      world3d.renderer = renderer;
+      world3d.ash = ash;
+      world3d.pikachu = pikachu;
+      world3d.raycaster = new THREE.Raycaster();
+      world3d.clock = new THREE.Clock();
+      world3d.initialized = true;
+
+      // Tap directly on any 3D fruit on the canvas to throw a Juice Ball at it!
+      canvas.addEventListener('pointerdown', (e) => {
+        if (state.phase !== 'explore') return;
+        const rect = canvas.getBoundingClientRect();
+        const mouse = new THREE.Vector2(
+          ((e.clientX - rect.left) / rect.width) * 2 - 1,
+          -((e.clientY - rect.top) / rect.height) * 2 + 1
+        );
+        world3d.raycaster.setFromCamera(mouse, world3d.camera);
+        const meshes = world3d.fruits.filter(f => !f.caught).map(f => f.root);
+        const hits = world3d.raycaster.intersectObjects(meshes, true);
+        if (hits.length > 0) {
+          let hitObj = hits[0].object;
+          while (hitObj.parent && !hitObj.userData.fruitUid) hitObj = hitObj.parent;
+          const target = world3d.fruits.find(f => f.uid === hitObj.userData.fruitUid && !f.caught);
+          if (target) throw3DBallAtFruit(target);
+        }
+      });
+
+      window.addEventListener('resize', resize3D);
+    }
+
+    function resize3D() {
+      if (!world3d.initialized) return;
+      const stage = document.getElementById('arStage');
+      const w = stage.clientWidth;
+      const h = stage.clientHeight;
+      if (w > 0 && h > 0) {
+        world3d.camera.aspect = w / h;
+        world3d.camera.updateProjectionMatrix();
+        world3d.renderer.setSize(w, h, false);
+      }
+    }
+
+    function spawn3DFruits() {
+      if (!world3d.initialized) init3DWorld();
+      // Remove existing fruit meshes
+      world3d.fruits.forEach(f => world3d.scene.remove(f.root));
+      world3d.fruits = [];
+
+      const cust = currentCustomer();
+      const missingNeeds = cust.needs.filter(id => !state.collected.includes(id));
+      const pool = [...missingNeeds];
+      while (pool.length < 6) {
+        const randId = ALL_ING_IDS[Math.floor(Math.random() * ALL_ING_IDS.length)];
+        if (!pool.includes(randId)) pool.push(randId);
+      }
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+
+      // Place 3D fruits ahead of Ash at varied realistic AR depths!
+      const spots = [
+        { x: -3.2, z: -1.8 },
+        { x: 0.2,  z: -3.4 },
+        { x: 3.3,  z: -1.5 },
+        { x: -2.2, z: -5.4 },
+        { x: 2.6,  z: -5.2 },
+        { x: 0.0,  z: 0.2 }
+      ];
+
+      pool.forEach((ingId, idx) => {
+        const spot = spots[idx];
+        const isNeeded = cust.needs.includes(ingId) && !state.collected.includes(ingId);
+        const built = build3DFruitMesh(ingId, isNeeded);
+        const uid = `f_${Date.now()}_${idx}`;
+        built.root.userData.fruitUid = uid;
+        const fx = spot.x + (Math.random() * 0.8 - 0.4);
+        const fz = spot.z + (Math.random() * 0.8 - 0.4);
+        built.root.position.set(fx, 0, fz);
+        world3d.scene.add(built.root);
+        world3d.fruits.push({
+          uid,
+          ingId,
+          isNeeded,
+          caught: false,
+          x: fx,
+          z: fz,
+          phase: idx * 0.9,
+          ...built
+        });
+      });
+
+      // Reset Ash right at starting point facing into the AR field
+      world3d.ashPos = { x: 0, z: 4.4, yaw: Math.PI };
+      world3d.pikaPos = { x: 1.25, z: 4.9 };
+    }
+
+    function throw3DBallAtFruit(targetFruit) {
+      if (!targetFruit || targetFruit.caught) return;
+      // Turn Ash toward target fruit!
+      const dx = targetFruit.x - world3d.ashPos.x;
+      const dz = targetFruit.z - world3d.ashPos.z;
+      world3d.ashPos.yaw = Math.atan2(dx, dz);
+
+      // Build 3D Poké/Juice Ball
+      const ballGroup = new THREE.Group();
+      const topHalf = new THREE.Mesh(
+        new THREE.SphereGeometry(0.24, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+        new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.25 })
+      );
+      const botHalf = new THREE.Mesh(
+        new THREE.SphereGeometry(0.24, 16, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 })
+      );
+      const band = new THREE.Mesh(
+        new THREE.TorusGeometry(0.235, 0.025, 8, 20),
+        new THREE.MeshBasicMaterial({ color: 0x111827 })
+      );
+      band.rotation.x = Math.PI / 2;
+      ballGroup.add(topHalf, botHalf, band);
+      world3d.scene.add(ballGroup);
+
+      playTone(460, 0.14, 'triangle', 760);
+
+      world3d.balls.push({
+        mesh: ballGroup,
+        start: new THREE.Vector3(world3d.ashPos.x, 1.35, world3d.ashPos.z),
+        end: new THREE.Vector3(targetFruit.x, 0.95, targetFruit.z),
+        t: 0,
+        target: targetFruit
+      });
+    }
+
+    function throwBallAtNearest() {
+      if (state.phase !== 'explore') return;
+      const active = world3d.fruits.filter(f => !f.caught);
+      if (active.length === 0) return;
+
+      // Prefer nearest needed fruit; otherwise nearest fruit
+      let best = null;
+      let bestScore = Infinity;
+      active.forEach(f => {
+        const dist = Math.hypot(f.x - world3d.ashPos.x, f.z - world3d.ashPos.z);
+        const score = f.isNeeded ? dist : dist + 4.5;
+        if (score < bestScore) {
+          bestScore = score;
+          best = f;
+        }
+      });
+      if (best) throw3DBallAtFruit(best);
+    }
+
+    function onFruitCaught(fruit) {
+      if (fruit.caught) return;
+      fruit.caught = true;
+      world3d.scene.remove(fruit.root);
+
+      const ing = INGREDIENTS[fruit.ingId];
+      const cust = currentCustomer();
+
+      if (!cust.needs.includes(fruit.ingId)) {
+        playTone(260, 0.12, 'sine');
+        setBanner(`${ing.emoji} ${eunNeun(ing.name)} 이번 주문에 없어요! 황금빛 링이 도는 재료를 잡아 보세요!`);
+        return;
+      }
+      if (state.collected.includes(fruit.ingId)) {
+        setBanner(`${ing.emoji} ${eunNeun(ing.name)} 이미 잡았어요!`);
+        return;
+      }
+
+      state.collected.push(fruit.ingId);
+      playTone(587, 0.14, 'triangle', 940);
+
+      // Refresh recipe checklist immediately
+      renderRecipeStrip();
+
+      if (hasAllIngredients()) {
+        setBanner(`🎉 ${ing.emoji} ${ing.name} 겟! 모든 재료 완성! 주스를 만들러 가요!`, 2400);
+        setTimeout(() => {
+          stop3DLoop();
+          state.phase = 'blend';
+          state.blendSteps = 0;
+          state.lastSkillText = '⚔️ 아이언테일과 ⚡ 100만볼트로 빠르게 주스를 완성해요!';
+          render();
+        }, 520);
+      } else {
+        setBanner(`🔴 ${ing.emoji} ${ing.name} 겟! 지우를 움직여 남은 재료도 찾아요!`);
+      }
+    }
+
+    function start3DLoop() {
+      init3DWorld();
+      resize3D();
+      document.getElementById('ar3dCanvas').classList.remove('hidden');
+      if (world3d.running) return;
+      world3d.running = true;
+      world3d.clock.getDelta();
+      requestAnimationFrame(animate3D);
+    }
+
+    function stop3DLoop() {
+      world3d.running = false;
+      document.getElementById('ar3dCanvas').classList.add('hidden');
+      keys.up = keys.down = keys.left = keys.right = false;
+    }
+
+    function animate3D() {
+      if (!world3d.running) return;
+      requestAnimationFrame(animate3D);
+
+      const dt = Math.min(0.05, world3d.clock.getDelta());
+      const now = performance.now() * 0.001;
+
+      // 1) Move Ash via WASD / Arrow Keys / Mobile D-Pad
+      let mx = 0, mz = 0;
+      if (keys.up) mz -= 1;
+      if (keys.down) mz += 1;
+      if (keys.left) mx -= 1;
+      if (keys.right) mx += 1;
+
+      const moving = mx !== 0 || mz !== 0;
+      if (moving) {
+        const len = Math.hypot(mx, mz);
+        mx /= len; mz /= len;
+        const speed = 4.6;
+        world3d.ashPos.x = Math.max(-5.5, Math.min(5.5, world3d.ashPos.x + mx * speed * dt));
+        world3d.ashPos.z = Math.max(-6.8, Math.min(6.4, world3d.ashPos.z + mz * speed * dt));
+
+        // Smoothly turn Ash in walking direction
+        const targetYaw = Math.atan2(mx, mz);
+        let diff = targetYaw - world3d.ashPos.yaw;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        world3d.ashPos.yaw += diff * Math.min(1, dt * 12);
+
+        world3d.walkTime += dt * 11;
+      }
+
+      // Apply Ash position & animated walking limbs!
+      world3d.ash.position.set(world3d.ashPos.x, 0, world3d.ashPos.z);
+      world3d.ash.rotation.y = world3d.ashPos.yaw;
+
+      const swing = moving ? Math.sin(world3d.walkTime) * 0.65 : 0;
+      const bob = moving ? Math.abs(Math.sin(world3d.walkTime)) * 0.1 : Math.sin(now * 2.2) * 0.025;
+      world3d.ashParts.leftLeg.rotation.x = swing;
+      world3d.ashParts.rightLeg.rotation.x = -swing;
+      world3d.ashParts.leftArm.rotation.x = -swing * 0.85;
+      world3d.ashParts.rightArm.rotation.x = swing * 0.85;
+      world3d.ashParts.bodyGroup.position.y = 1.26 + bob;
+
+      // 2) Pikachu follows right beside Ash with cheerful hop!
+      const targetPx = world3d.ashPos.x + 1.18;
+      const targetPz = world3d.ashPos.z + 0.55;
+      const pdx = targetPx - world3d.pikaPos.x;
+      const pdz = targetPz - world3d.pikaPos.z;
+      const pDist = Math.hypot(pdx, pdz);
+      if (pDist > 0.08) {
+        world3d.pikaPos.x += pdx * Math.min(1, dt * 5.5);
+        world3d.pikaPos.z += pdz * Math.min(1, dt * 5.5);
+        world3d.pikachu.rotation.y = Math.atan2(pdx, pdz);
+      } else {
+        world3d.pikachu.rotation.y = world3d.ashPos.yaw;
+      }
+      world3d.pikachu.position.set(world3d.pikaPos.x, 0, world3d.pikaPos.z);
+      world3d.pikaParts.body.position.y = pDist > 0.12 ? Math.abs(Math.sin(now * 14)) * 0.24 : Math.abs(Math.sin(now * 3.5)) * 0.05;
+      world3d.pikaParts.tail.rotation.y = Math.sin(now * 7) * 0.28;
+
+      // 3) Third-person Over-the-Shoulder Camera smoothly follows behind Ash's back!
+      const camTargetX = world3d.ashPos.x * 0.72;
+      const camTargetZ = world3d.ashPos.z + 3.85;
+      world3d.camera.position.x += (camTargetX - world3d.camera.position.x) * Math.min(1, dt * 6);
+      world3d.camera.position.y = 2.45;
+      world3d.camera.position.z += (camTargetZ - world3d.camera.position.z) * Math.min(1, dt * 6);
+      world3d.camera.lookAt(world3d.ashPos.x * 0.85, 1.25, world3d.ashPos.z - 4.2);
+
+      // 4) Animate spinning 3D fruits & check walking proximity auto-collect!
+      let closestNeededDist = Infinity;
+      world3d.fruits.forEach(f => {
+        if (f.caught) return;
+        f.obj.rotation.y = now * 1.6 + f.phase;
+        f.obj.position.y = 0.92 + Math.sin(now * 2.8 + f.phase) * 0.14;
+        f.ring.scale.setScalar(1 + Math.sin(now * 4 + f.phase) * 0.08);
+
+        const dist = Math.hypot(f.x - world3d.ashPos.x, f.z - world3d.ashPos.z);
+        if (f.isNeeded && dist < closestNeededDist) closestNeededDist = dist;
+
+        // Walk right up to a fruit to pick it up directly!
+        if (dist < 1.15) {
+          onFruitCaught(f);
+        }
+      });
+
+      const nearPill = document.getElementById('nearPill');
+      if (nearPill) {
+        nearPill.classList.toggle('hidden', !(closestNeededDist < 2.6));
+      }
+
+      // 5) Animate flying 3D Poké/Juice Balls!
+      for (let i = world3d.balls.length - 1; i >= 0; i--) {
+        const b = world3d.balls[i];
+        b.t += dt * 2.5;
+        if (b.t >= 1) {
+          world3d.scene.remove(b.mesh);
+          world3d.balls.splice(i, 1);
+          onFruitCaught(b.target);
+        } else {
+          b.mesh.position.lerpVectors(b.start, b.end, b.t);
+          b.mesh.position.y += Math.sin(b.t * Math.PI) * 1.45; // Smooth arc throw!
+          b.mesh.rotation.x += dt * 14;
+          b.mesh.rotation.z += dt * 8;
+        }
+      }
+
+      world3d.renderer.render(world3d.scene, world3d.camera);
+    }
+
+    // Bind Keyboard (WASD + Arrows + Space) & Touch D-Pad Controls
+    function bindWalkControls() {
+      window.addEventListener('keydown', (e) => {
+        if (state.phase !== 'explore') return;
+        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { keys.up = true; e.preventDefault(); }
+        if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') { keys.down = true; e.preventDefault(); }
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { keys.left = true; e.preventDefault(); }
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { keys.right = true; e.preventDefault(); }
+        if (e.key === ' ') { throwBallAtNearest(); e.preventDefault(); }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.up = false;
+        if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = false;
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+      });
+
+      document.querySelectorAll('.dpad-btn').forEach(btn => {
+        const dir = btn.dataset.dir;
+        const setOn = (e) => { e.preventDefault(); keys[dir] = true; };
+        const setOff = (e) => { e.preventDefault(); keys[dir] = false; };
+        btn.addEventListener('pointerdown', setOn);
+        btn.addEventListener('pointerup', setOff);
+        btn.addEventListener('pointerleave', setOff);
+        btn.addEventListener('pointercancel', setOff);
+      });
+    }
+
+    // =========================================================================
+    // GAME STATE, STORY, TYCOON TIMER & SHOP LOGIC
+    // =========================================================================
     function loadSave() {
       try {
         const raw = localStorage.getItem(SAVE_KEY);
@@ -445,6 +1161,7 @@
     function resetSaveData() {
       try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
       stopOrderTimer();
+      stop3DLoop();
       state.coins = 0;
       state.reputation = 100;
       state.completedDex = new Set();
@@ -458,7 +1175,6 @@
       render();
     }
 
-    // Hub Back-Link setup
     function setupHubLink() {
       try {
         const params = new URLSearchParams(window.location.search);
@@ -472,7 +1188,7 @@
     function hasAllIngredients() { return currentCustomer().needs.every(id => state.collected.includes(id)); }
     function requiredBlendHits() { return state.owned.has('tool_turbo') ? 2 : 3; }
 
-    function setBanner(msg, durationMs = 2600) {
+    function setBanner(msg, durationMs = 2800) {
       state.bannerOverride = msg;
       updateUnifiedBanner();
       clearTimeout(bannerTimer);
@@ -485,18 +1201,17 @@
     }
 
     function defaultBannerText() {
-      if (state.phase === 'title') return '🍹 실제 카메라를 켜고 지우의 포켓몬 주스 가게를 열어 보세요!';
+      if (state.phase === 'title') return '🍹 실제 카메라를 켜고 지우의 AR 포켓몬 주스 가게를 열어 보세요!';
       if (state.phase === 'story_welcome') return '🔔 딸랑~ 새 손님이 가게 문을 열고 들어왔어요!';
       if (state.phase === 'story_order') return '📋 손님이 주문한 주스와 필요한 재료를 확인해 보세요!';
-      if (state.phase === 'explore') return '🔴 과일을 터치하거나 아래 주스 볼을 위로 쓱 던져 캐치하세요!';
+      if (state.phase === 'explore') return '🕹️ 방향키·조이스틱으로 지우를 움직여 3D 재료를 줍거나 볼을 던지세요!';
       if (state.phase === 'blend') return state.lastSkillText || '⚔️ 아이언테일과 ⚡ 100만볼트 버튼으로 주스를 완성해요!';
       if (state.phase === 'done') return '🎉 주문 완료! 이제 다음 손님을 맞이하거나 상점에 갈 수 있어요!';
       return '😅 가게 평판을 회복해서 다시 도전해 봐요!';
     }
 
     function updateUnifiedBanner() {
-      const el = document.getElementById('unifiedBanner');
-      el.textContent = state.bannerOverride || defaultBannerText();
+      document.getElementById('unifiedBanner').textContent = state.bannerOverride || defaultBannerText();
     }
 
     function toggleMute() {
@@ -505,7 +1220,6 @@
       updateHud();
     }
 
-    // Camera AR
     async function startCameraStream() {
       const video = document.getElementById('arVideo');
       const photo = document.getElementById('housePhoto');
@@ -516,7 +1230,6 @@
         setBanner('이 창에서는 카메라 권한이 제한돼 있어요. [🖼️ 집 사진]으로 우리 집을 배경에 띄워 보세요!', 3500);
         return false;
       }
-
       if (state.cameraStream) state.cameraStream.getTracks().forEach(t => t.stop());
 
       try {
@@ -537,7 +1250,7 @@
         camBtn.className = 'text-xs font-bold px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-500 transition shadow-sm whitespace-nowrap shrink-0';
         flipBtn.classList.remove('hidden');
         playTone(640, 0.14, 'triangle', 880);
-        setBanner('📷 실제 카메라 AR이 켜졌어요! 우리 집을 비춰 보세요!');
+        setBanner('📷 실제 카메라 AR이 켜졌어요! 현실 공간 위로 지우가 걸어다녀요!');
         return true;
       } catch (e) {
         setBanner('카메라 권한이 거부되었거나 제한된 환경이에요. [🖼️ 집 사진]으로 바로 체험해 보세요!', 3500);
@@ -584,11 +1297,8 @@
       reader.readAsDataURL(file);
     }
 
-    // Story Flow Actions
     async function beginShopDay(withCamera) {
-      if (withCamera && !state.cameraActive) {
-        await startCameraStream();
-      }
+      if (withCamera && !state.cameraActive) await startCameraStream();
       playDoorBell();
       state.phase = 'story_welcome';
       render();
@@ -600,11 +1310,10 @@
       render();
     }
 
-    // Waiting Customer Patience & Complaint Timer
     function startOrderTimer() {
       stopOrderTimer();
       const extraPatience = state.owned.has('deco_garland') ? 8 : 0;
-      state.waitMaxSec = 28 + extraPatience;
+      state.waitMaxSec = 32 + extraPatience;
       state.waitRemaining = state.waitMaxSec;
       state.complainTicks = 0;
 
@@ -622,10 +1331,7 @@
     }
 
     function stopOrderTimer() {
-      if (waitInterval) {
-        clearInterval(waitInterval);
-        waitInterval = null;
-      }
+      if (waitInterval) { clearInterval(waitInterval); waitInterval = null; }
     }
 
     function triggerCustomerComplaint() {
@@ -646,6 +1352,7 @@
 
       if (state.reputation <= 0) {
         stopOrderTimer();
+        stop3DLoop();
         state.orderLocked = false;
         state.phase = 'gameover';
         render();
@@ -658,13 +1365,13 @@
         const waitCust = waitingCustomer();
         panel.classList.remove('hidden');
         document.getElementById('waitPokeImg').src = SPRITES[waitCust.id];
-        document.getElementById('waitName').textContent = `대기: ${waitCust.name}`;
+        document.getElementById('waitName').textContent = waitCust.name;
         const pct = Math.max(0, Math.round((state.waitRemaining / state.waitMaxSec) * 100));
         const bar = document.getElementById('waitBar');
         bar.style.width = `${pct}%`;
         const secEl = document.getElementById('waitSec');
         if (state.waitRemaining === 0) {
-          secEl.textContent = '😤 항의 중!';
+          secEl.textContent = '😤 항의!';
           secEl.className = 'tabular-nums text-rose-400 font-black whitespace-nowrap shrink-0';
           bar.className = 'h-full bg-rose-500 transition-all duration-300';
         } else if (pct < 35) {
@@ -678,213 +1385,6 @@
         }
       } else {
         panel.classList.add('hidden');
-      }
-    }
-
-    // Safe-Zone Non-Overlapping Random AR Fruit Spawner (NO frustrating auto-disappear!)
-    const SAFE_SLOTS = [
-      { x: 20, y: 12 },
-      { x: 50, y: 6 },
-      { x: 80, y: 14 },
-      { x: 32, y: 54 },
-      { x: 68, y: 52 }
-    ];
-
-    function generateSpawns() {
-      const cust = currentCustomer();
-      const missingNeeds = cust.needs.filter(id => !state.collected.includes(id));
-      const pool = [...missingNeeds];
-
-      while (pool.length < 5) {
-        const randId = ALL_ING_IDS[Math.floor(Math.random() * ALL_ING_IDS.length)];
-        if (!pool.includes(randId)) pool.push(randId);
-      }
-
-      // Shuffle pool so needed items appear in random safe slots
-      for (let i = pool.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [pool[i], pool[j]] = [pool[j], pool[i]];
-      }
-
-      state.spawns = pool.slice(0, 5).map((ingId, idx) => {
-        const slot = SAFE_SLOTS[idx];
-        return {
-          uid: `${Date.now()}_${idx}_${Math.random()}`,
-          slotIdx: idx,
-          ingId,
-          x: Math.max(16, Math.min(84, slot.x + (Math.random() * 6 - 3))),
-          y: Math.max(4, Math.min(58, slot.y + (Math.random() * 6 - 3))),
-          delay: (idx * 0.32).toFixed(2)
-        };
-      });
-      renderSpawnField();
-    }
-
-    const FRUIT_3D_SVG = {
-      mango: `<svg viewBox="0 0 80 80" class="w-16 h-16 drop-shadow-[0_10px_12px_rgba(0,0,0,0.45)]"><defs><radialGradient id="mg" cx="35%" cy="28%" r="70%"><stop offset="0%" stop-color="#fef08a"/><stop offset="45%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#dc2626"/></radialGradient></defs><path d="M48 16 C56 6, 68 8, 62 18 C57 23, 50 22, 48 16 Z" fill="#22c55e" stroke="#15803d" stroke-width="2"/><path d="M44 18 C62 16, 66 42, 54 60 C42 74, 20 72, 16 54 C13 38, 26 20, 44 18 Z" fill="url(#mg)"/><ellipse cx="34" cy="34" rx="8" ry="13" transform="rotate(-24 34 34)" fill="white" opacity="0.38"/></svg>`,
-      ice: `<svg viewBox="0 0 80 80" class="w-16 h-16 drop-shadow-[0_10px_12px_rgba(0,0,0,0.4)]"><defs><linearGradient id="ig1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="50%" stop-color="#7dd3fc"/><stop offset="100%" stop-color="#0284c7"/></linearGradient></defs><rect x="16" y="16" width="48" height="48" rx="13" fill="url(#ig1)" stroke="#e0f2fe" stroke-width="3"/><polygon points="22,22 52,22 22,50" fill="white" opacity="0.45"/><circle cx="56" cy="24" r="3.5" fill="white" opacity="0.9"/><circle cx="28" cy="54" r="2.5" fill="white" opacity="0.75"/></svg>`,
-      strawberry: `<svg viewBox="0 0 80 80" class="w-16 h-16 drop-shadow-[0_10px_12px_rgba(0,0,0,0.45)]"><defs><radialGradient id="sb" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#fda4af"/><stop offset="35%" stop-color="#ef4444"/><stop offset="100%" stop-color="#991b1b"/></radialGradient></defs><path d="M40 70 C20 62, 14 36, 24 24 C30 18, 50 18, 56 24 C66 36, 60 62, 40 70 Z" fill="url(#sb)"/><path d="M24 24 Q32 14 40 22 Q48 14 56 24 Q46 28 40 24 Q34 28 24 24 Z" fill="#22c55e" stroke="#15803d" stroke-width="1.5"/><path d="M40 12 L40 22" stroke="#15803d" stroke-width="3.5" stroke-linecap="round"/><ellipse cx="32" cy="36" rx="5" ry="9" transform="rotate(-18 32 36)" fill="white" opacity="0.3"/><g fill="#fef08a"><circle cx="30" cy="40" r="1.8"/><circle cx="40" cy="36" r="1.8"/><circle cx="50" cy="40" r="1.8"/><circle cx="35" cy="50" r="1.8"/><circle cx="46" cy="50" r="1.8"/><circle cx="40" cy="60" r="1.8"/></g></svg>`,
-      blueberry: `<svg viewBox="0 0 80 80" class="w-16 h-16 drop-shadow-[0_10px_12px_rgba(0,0,0,0.45)]"><defs><radialGradient id="bb" cx="34%" cy="30%" r="68%"><stop offset="0%" stop-color="#93c5fd"/><stop offset="40%" stop-color="#3b82f6"/><stop offset="100%" stop-color="#1e3a8a"/></radialGradient></defs><path d="M42 18 C52 8, 66 12, 58 24 C52 28, 44 24, 42 18 Z" fill="#22c55e"/><circle cx="28" cy="44" r="18" fill="url(#bb)"/><circle cx="52" cy="46" r="18" fill="url(#bb)"/><circle cx="40" cy="32" r="17" fill="url(#bb)"/><ellipse cx="34" cy="26" rx="4.5" ry="3" fill="white" opacity="0.45"/><ellipse cx="22" cy="39" rx="4" ry="2.5" fill="white" opacity="0.4"/><ellipse cx="47" cy="41" rx="4" ry="2.5" fill="white" opacity="0.4"/></svg>`,
-      lemon: `<svg viewBox="0 0 80 80" class="w-16 h-16 drop-shadow-[0_10px_12px_rgba(0,0,0,0.45)]"><defs><radialGradient id="lm" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#fef9c3"/><stop offset="45%" stop-color="#facc15"/><stop offset="100%" stop-color="#ca8a04"/></radialGradient></defs><path d="M46 18 C56 8, 68 12, 60 22 C54 26, 48 24, 46 18 Z" fill="#22c55e"/><ellipse cx="40" cy="44" rx="26" ry="20" transform="rotate(-18 40 44)" fill="url(#lm)"/><circle cx="15" cy="52" r="5" fill="#eab308"/><circle cx="65" cy="36" r="5" fill="#eab308"/><ellipse cx="34" cy="36" rx="10" ry="5" transform="rotate(-18 34 36)" fill="white" opacity="0.42"/></svg>`,
-      honey: `<svg viewBox="0 0 80 80" class="w-16 h-16 drop-shadow-[0_10px_12px_rgba(0,0,0,0.45)]"><defs><radialGradient id="hn" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#fef08a"/><stop offset="45%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#b45309"/></radialGradient></defs><rect x="24" y="14" width="32" height="10" rx="4" fill="#92400e"/><rect x="18" y="24" width="44" height="44" rx="16" fill="url(#hn)" stroke="#fde68a" stroke-width="2"/><path d="M26 24 Q34 38 42 26 Q50 38 56 26 L56 24 Z" fill="#fde047" opacity="0.9"/><ellipse cx="30" cy="42" rx="5" ry="11" fill="white" opacity="0.35"/></svg>`,
-      peach: `<svg viewBox="0 0 80 80" class="w-16 h-16 drop-shadow-[0_10px_12px_rgba(0,0,0,0.45)]"><defs><radialGradient id="pc" cx="36%" cy="30%" r="70%"><stop offset="0%" stop-color="#fed7aa"/><stop offset="45%" stop-color="#fb7185"/><stop offset="100%" stop-color="#e11d48"/></radialGradient></defs><path d="M40 16 C52 8, 62 12, 54 22 C48 25, 42 22, 40 16 Z" fill="#22c55e"/><path d="M40 68 C18 62, 14 38, 26 24 C34 16, 40 22, 40 26 C40 22, 46 16, 54 24 C66 38, 62 62, 40 68 Z" fill="url(#pc)"/><ellipse cx="30" cy="36" rx="6" ry="10" transform="rotate(-18 30 36)" fill="white" opacity="0.38"/></svg>`,
-      banana: `<svg viewBox="0 0 80 80" class="w-16 h-16 drop-shadow-[0_10px_12px_rgba(0,0,0,0.45)]"><defs><linearGradient id="bn" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="55%" stop-color="#facc15"/><stop offset="100%" stop-color="#ca8a04"/></linearGradient></defs><path d="M56 14 C64 36, 48 64, 18 62 C14 61, 14 55, 20 53 C38 50, 48 34, 48 16 Z" fill="url(#bn)" stroke="#a16207" stroke-width="1.8"/><path d="M50 12 L56 14 L54 20 L48 18 Z" fill="#78350f"/><path d="M48 22 C47 36, 38 48, 24 53" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" opacity="0.45"/></svg>`
-    };
-
-    function renderSpawnField() {
-      const field = document.getElementById('spawnField');
-      if (state.phase !== 'explore') {
-        field.classList.add('hidden');
-        field.innerHTML = '';
-        return;
-      }
-      field.classList.remove('hidden');
-      const cust = currentCustomer();
-
-      field.innerHTML = state.spawns.map(sp => {
-        const ing = INGREDIENTS[sp.ingId];
-        const needed = cust.needs.includes(sp.ingId) && !state.collected.includes(sp.ingId);
-        return `
-          <button
-            data-uid="${sp.uid}"
-            data-ing="${sp.ingId}"
-            aria-label="${ing.name}"
-            title="${ing.name}"
-            onclick="catchSpawn('${sp.uid}', '${sp.ingId}', event)"
-            style="left:${sp.x}%; top:${sp.y}%; animation-delay:${sp.delay}s;"
-            class="spawn-target anim-float absolute pointer-events-auto w-20 h-20 rounded-full flex items-center justify-center transition active:scale-90 ${
-              needed
-                ? 'ring-4 ring-amber-300/80 bg-amber-300/20 shadow-[0_0_24px_rgba(251,191,36,0.7)]'
-                : 'bg-white/10 hover:bg-white/20'
-            }"
-          >
-            ${FRUIT_3D_SVG[sp.ingId] || `<span class="text-4xl">${ing.emoji}</span>`}
-          </button>
-        `;
-      }).join('');
-    }
-
-    function launchJuiceBall(targetClientX, targetClientY) {
-      const stageRect = document.getElementById('arStage').getBoundingClientRect();
-      const startX = stageRect.width / 2;
-      const startY = stageRect.height - 62;
-      const targetX = targetClientX - stageRect.left;
-      const targetY = targetClientY - stageRect.top;
-      const dx = targetX - startX;
-      const dy = targetY - startY;
-
-      const fx = document.getElementById('ballFxLayer');
-      const ball = document.createElement('div');
-      ball.className = 'juice-ball anim-ball absolute w-11 h-11 -ml-5 -mt-5 rounded-full border-2 border-slate-900 shadow-xl flex items-center justify-center';
-      ball.style.left = `${startX}px`;
-      ball.style.top = `${startY}px`;
-      ball.style.setProperty('--tx', `${dx}px`);
-      ball.style.setProperty('--ty', `${dy}px`);
-      ball.innerHTML = `<div class="w-4 h-4 rounded-full bg-white border-2 border-slate-900"></div>`;
-      fx.appendChild(ball);
-      setTimeout(() => ball.remove(), 600);
-    }
-
-    function catchSpawn(uid, ingId, evt) {
-      let cx, cy;
-      if (evt && typeof evt.clientX === 'number' && evt.clientX > 0) {
-        cx = evt.clientX;
-        cy = evt.clientY;
-      } else {
-        const el = document.querySelector(`[data-uid="${uid}"]`);
-        if (el) {
-          const r = el.getBoundingClientRect();
-          cx = r.left + r.width / 2;
-          cy = r.top + r.height / 2;
-        }
-      }
-      if (cx && cy) launchJuiceBall(cx, cy);
-
-      const ing = INGREDIENTS[ingId];
-      const cust = currentCustomer();
-
-      [document.getElementById('ashExplorer'), document.getElementById('pikaExplorer')].forEach(el => {
-        if (el) {
-          el.classList.remove('anim-hop');
-          void el.offsetWidth;
-          el.classList.add('anim-hop');
-        }
-      });
-
-      state.spawns = state.spawns.filter(s => s.uid !== uid);
-
-      if (!cust.needs.includes(ingId)) {
-        playTone(260, 0.12, 'sine');
-        setBanner(`${ing.emoji} ${eunNeun(ing.name)} 지금 주문에 없어요! 반짝이는 재료를 잡아 보세요!`);
-        renderSpawnField();
-        return;
-      }
-      if (state.collected.includes(ingId)) {
-        setBanner(`${ing.emoji} ${eunNeun(ing.name)} 이미 잡았어요!`);
-        renderSpawnField();
-        return;
-      }
-
-      state.collected.push(ingId);
-      playTone(587, 0.14, 'triangle', 920);
-
-      if (hasAllIngredients()) {
-        setBanner(`🎉 ${ing.emoji} ${ing.name} 겟! 모든 재료 완성! 주스를 만들어요!`, 2400);
-        setTimeout(() => {
-          state.phase = 'blend';
-          state.blendSteps = 0;
-          state.lastSkillText = '⚔️ 아이언테일과 ⚡ 100만볼트로 빠르게 주스를 완성해요!';
-          render();
-        }, 480);
-      } else {
-        setBanner(`🔴 ${ing.emoji} ${ing.name} 겟! 남은 재료도 잡아 보세요!`);
-        render();
-      }
-    }
-
-    // Swipe-up Pokéball Drag Handler (Pokémon GO style!)
-    function onBallPointerDown(e) {
-      if (state.phase !== 'explore') return;
-      swipeState.dragging = true;
-      swipeState.startX = e.clientX;
-      swipeState.startY = e.clientY;
-      e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId);
-    }
-
-    function onBallPointerUp(e) {
-      if (!swipeState.dragging || state.phase !== 'explore') return;
-      swipeState.dragging = false;
-      const dy = swipeState.startY - e.clientY;
-      const dx = e.clientX - swipeState.startX;
-
-      // If swiped up (> 24px) or tapped the ball, throw toward the aimed/nearest needed fruit!
-      const targets = Array.from(document.querySelectorAll('.spawn-target'));
-      if (targets.length === 0) return;
-
-      const stageRect = document.getElementById('arStage').getBoundingClientRect();
-      const aimX = stageRect.left + stageRect.width / 2 + dx * 1.4;
-      const aimY = dy > 24 ? Math.max(stageRect.top + 95, e.clientY - dy * 0.9) : stageRect.top + 160;
-
-      // Pick closest target to swipe trajectory (or first needed fruit on simple tap)
-      let best = null;
-      let bestScore = Infinity;
-      const cust = currentCustomer();
-
-      targets.forEach(el => {
-        const r = el.getBoundingClientRect();
-        const cx = r.left + r.width / 2;
-        const cy = r.top + r.height / 2;
-        const dist = Math.hypot(cx - aimX, cy - aimY);
-        const isNeeded = cust.needs.includes(el.dataset.ing) && !state.collected.includes(el.dataset.ing);
-        const score = dy > 24 ? (dist - (isNeeded ? 40 : 0)) : (isNeeded ? dist : dist + 500);
-        if (score < bestScore) {
-          bestScore = score;
-          best = { uid: el.dataset.uid, ing: el.dataset.ing, cx, cy };
-        }
-      });
-
-      if (best) {
-        catchSpawn(best.uid, best.ing, { clientX: best.cx, clientY: best.cy });
       }
     }
 
@@ -947,8 +1447,9 @@
 
     function completeOrder() {
       stopOrderTimer();
+      stop3DLoop();
       const cust = currentCustomer();
-      const speedTip = state.waitRemaining > 12 ? 50 : state.waitRemaining > 0 ? 20 : 0;
+      const speedTip = state.waitRemaining > 14 ? 50 : state.waitRemaining > 0 ? 20 : 0;
       const cupBonus = getCupBonus();
       const earned = cust.basePrice + speedTip + cupBonus;
 
@@ -972,6 +1473,7 @@
         setBanner('🔒 한 손님 집중 모드! 지금 손님 주스를 완성해야 다음 손님을 받을 수 있어요!');
         return;
       }
+      stop3DLoop();
       state.customerIndex = (state.customerIndex + 1) % CUSTOMERS.length;
       state.collected = [];
       state.blendSteps = 0;
@@ -988,8 +1490,9 @@
       state.bannerOverride = null;
       playTone(520, 0.14, 'triangle', 720);
       startOrderTimer();
-      generateSpawns();
-      setBanner('🔴 과일을 터치하거나 아래 주스 볼을 위로 쓱 던져 잡아 보세요!');
+      spawn3DFruits();
+      start3DLoop();
+      setBanner('🕹️ 방향키·조이스틱으로 지우를 움직여 3D 재료를 채집하세요!');
       render();
     }
 
@@ -1014,10 +1517,7 @@
     }
 
     // Shop & Menu Modals
-    function openShop() {
-      document.getElementById('shopModal').classList.remove('hidden');
-      renderShop();
-    }
+    function openShop() { document.getElementById('shopModal').classList.remove('hidden'); renderShop(); }
     function closeShop() { document.getElementById('shopModal').classList.add('hidden'); }
 
     function openMenuModal() {
@@ -1120,24 +1620,44 @@
       const decoCount = (hasGarland ? 1 : 0) + (hasPlant ? 1 : 0);
       document.getElementById('decoCountBadge').textContent = `🎀 장식 ${decoCount}개`;
 
-      // Non-overlapping dedicated decoration slots!
       document.getElementById('topGarlandLayer').classList.toggle('hidden', !hasGarland);
       document.getElementById('sideDecoLayer').classList.toggle('hidden', !hasPlant);
       document.getElementById('stageTopHud').style.top = hasGarland ? '26px' : '12px';
+    }
+
+    function renderRecipeStrip() {
+      const cust = currentCustomer();
+      const recipeStrip = document.getElementById('recipeStrip');
+      if (state.phase === 'title') {
+        recipeStrip.innerHTML = `<span class="font-bold text-xs text-[var(--muted-foreground)]">🎮 지우가 걸어 다니며 3D 재료를 모으는 AR 포켓몬 주스 가게!</span>`;
+        return;
+      }
+      const chips = cust.needs.map(id => {
+        const ing = INGREDIENTS[id];
+        const got = state.collected.includes(id);
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-bold whitespace-nowrap ${
+          got ? 'bg-emerald-500/15 border-emerald-500/40' : 'bg-[var(--secondary)] border-[var(--border)]'
+        }">${got ? '✅' : '⬜'} ${ing.emoji} ${ing.name}</span>`;
+      }).join('');
+      recipeStrip.innerHTML = `<span class="font-black text-xs whitespace-nowrap">${cust.name} 주문:</span> ${chips}`;
+
+      const progressBadge = document.getElementById('exploreProgressText');
+      if (progressBadge) progressBadge.textContent = `🎒 모은 재료 ${state.collected.length} / ${cust.needs.length}`;
     }
 
     function render() {
       updateHud();
       updateWaitUI();
       updateUnifiedBanner();
+      renderRecipeStrip();
 
       const cust = currentCustomer();
       const phasePill = document.getElementById('phasePill');
       const lockPill = document.getElementById('lockPill');
       const otherBtn = document.getElementById('otherCustBtn');
       const stageContent = document.getElementById('stageContent');
-      const recipeStrip = document.getElementById('recipeStrip');
       const actionRow = document.getElementById('actionRow');
+      const walkControls = document.getElementById('walkControls');
 
       if (state.orderLocked) {
         lockPill.textContent = '🔒 한 손님 집중 모드';
@@ -1149,28 +1669,15 @@
         otherBtn.textContent = '🚪 다른 손님';
       }
 
-      if (state.phase === 'title') {
-        recipeStrip.innerHTML = `<span class="font-bold text-xs text-[var(--muted-foreground)]">🎮 지우와 피카츄의 AR 포켓몬 주스 가게에 오신 걸 환영해요!</span>`;
-      } else {
-        const chips = cust.needs.map(id => {
-          const ing = INGREDIENTS[id];
-          const got = state.collected.includes(id);
-          return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-bold whitespace-nowrap ${
-            got ? 'bg-emerald-500/15 border-emerald-500/40' : 'bg-[var(--secondary)] border-[var(--border)]'
-          }">${got ? '✅' : '⬜'} ${ing.emoji} ${ing.name}</span>`;
-        }).join('');
-        recipeStrip.innerHTML = `<span class="font-black text-xs whitespace-nowrap">${cust.name} 주문:</span> ${chips}`;
-      }
+      walkControls.classList.toggle('hidden', state.phase !== 'explore');
 
-      renderSpawnField();
-
-      // PHASE 0: TITLE SCREEN
+      // TITLE
       if (state.phase === 'title') {
-        phasePill.textContent = '🍹 지우의 AR 주스 가게';
+        phasePill.textContent = '🍹 지우의 AR 주스 가게 v3';
         stageContent.innerHTML = `
           <div class="anim-pop flex flex-col items-center text-center gap-3 max-w-md pointer-events-auto">
             <div class="px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-black shadow">
-              ⚡ NEW STORY · REAL CAMERA AR
+              ⚡ v3 · 3D 지우 워킹 AR 탐험
             </div>
             <h1 class="text-2xl sm:text-3xl font-black text-white drop-shadow-[0_3px_10px_rgba(0,0,0,0.85)]">
               지우의 AR 포켓몬 주스 가게
@@ -1179,9 +1686,9 @@
               <img src="${SPRITES.ash}" alt="지우" class="poke-real w-32 h-32 sm:w-36 sm:h-36 object-contain" />
               <img src="${SPRITES.pikachu}" alt="피카츄" class="poke-real w-24 h-24 sm:w-28 sm:h-28 object-contain -ml-3" />
             </div>
-            <div class="bg-black/70 backdrop-blur-md text-white px-4 py-2 rounded-2xl text-xs sm:text-sm font-semibold border border-white/20 leading-relaxed">
-              손님 포켓몬의 주문을 받고, 실제 카메라로 과일을 잡아<br/>
-              <span class="text-amber-300 font-black">아이언테일 · 100만볼트</span>로 최고의 주스를 만들어 팔아 보세요!
+            <div class="bg-black/75 backdrop-blur-md text-white px-4 py-2 rounded-2xl text-xs sm:text-sm font-semibold border border-white/20 leading-relaxed">
+              지우가 직접 걸어 다니며 실제 카메라 위 3D 과일을 채집하고,<br/>
+              <span class="text-amber-300 font-black">아이언테일 · 100만볼트</span>로 주스를 만들어 가게를 키워요!
             </div>
           </div>
         `;
@@ -1195,7 +1702,7 @@
         `;
       }
 
-      // PHASE 1A: OPENING STORY — CUSTOMER WALKS IN + "어서 오세요!"
+      // STORY WELCOME
       else if (state.phase === 'story_welcome') {
         phasePill.textContent = '🔔 손님 입장 · 어서 오세요!';
         stageContent.innerHTML = `
@@ -1204,7 +1711,6 @@
               <img src="${SPRITES.ash}" alt="지우" class="poke-real w-28 h-28 sm:w-32 sm:h-32 object-contain" />
               <img src="${SPRITES[cust.id]}" alt="${cust.name}" class="anim-walkin poke-real w-28 h-28 sm:w-32 sm:h-32 object-contain" />
             </div>
-            <!-- Classic RPG Story Dialogue Box -->
             <div class="anim-pop w-full rounded-2xl bg-slate-950/90 border-2 border-amber-400/80 p-3.5 text-left shadow-2xl space-y-1.5">
               <div class="flex items-center justify-between">
                 <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-xs font-black">🧢 점장 지우</span>
@@ -1223,9 +1729,9 @@
         `;
       }
 
-      // PHASE 1B: CUSTOMER ORDER STORY + MENU CARD
+      // STORY ORDER + MENU CARD
       else if (state.phase === 'story_order') {
-        phasePill.textContent = '📋 1단계: 손님 주문 & 메뉴 확인';
+        phasePill.textContent = '📋 1단계: 주문 & 메뉴 확인';
         const price = cust.basePrice + getCupBonus();
         const ingCards = cust.needs.map(id => {
           const ing = INGREDIENTS[id];
@@ -1236,7 +1742,6 @@
           <div class="w-full max-w-md flex flex-col items-center gap-2 pointer-events-auto">
             <div class="flex items-center justify-center gap-3 w-full">
               <img src="${SPRITES[cust.id]}" alt="${cust.name}" class="anim-hop poke-real w-24 h-24 sm:w-28 sm:h-28 object-contain shrink-0" />
-              <!-- Mini Menu Board Card -->
               <div class="anim-pop flex-1 rounded-2xl bg-white/95 text-slate-900 p-2.5 shadow-xl border-2 border-amber-400 text-left space-y-1.5">
                 <div class="flex items-center justify-between gap-1">
                   <span class="text-xs font-black text-amber-600 whitespace-nowrap">📋 오늘의 주문 메뉴</span>
@@ -1246,7 +1751,6 @@
                 <div class="flex flex-wrap items-center gap-1.5 pt-0.5">${ingCards}</div>
               </div>
             </div>
-            <!-- Customer Dialogue Box -->
             <div class="anim-pop w-full rounded-2xl bg-slate-950/90 border-2 border-sky-400/80 p-3 text-left shadow-xl space-y-1">
               <span class="px-2.5 py-0.5 rounded-full bg-sky-400 text-slate-950 text-xs font-black">🐾 손님 ${cust.name}</span>
               <p class="text-xs sm:text-sm font-bold text-white leading-snug">“${cust.storyLine}”</p>
@@ -1255,49 +1759,22 @@
         `;
         actionRow.innerHTML = `
           <button onclick="startCurrentOrder()" class="w-full py-2.5 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-black shadow hover:opacity-95 active:scale-[0.99] transition whitespace-nowrap">
-            🚀 주문 받기! 지우와 AR 재료 찾으러 출발!
+            🚀 주문 받기! 3D 지우 AR 재료 탐험 출발!
           </button>
         `;
       }
 
-      // PHASE 2: REAL CAMERA AR RANDOM 3D FRUIT EXPLORATION (Customer tucked on the side, Ash & Pikachu searching at bottom!)
+      // PHASE 2: 3D OVER-THE-SHOULDER WALKING ASH OVER LIVE CAMERA!
       else if (state.phase === 'explore') {
-        phasePill.textContent = '📷 2단계: 지우의 AR 재료 탐험';
-        stageContent.innerHTML = `
-          <div class="w-full h-full flex flex-col justify-end items-center pb-0.5 relative">
-            <!-- Ordering customer tucked neatly on the right side waiting for juice -->
-            <div class="absolute right-0 bottom-28 flex flex-col items-center bg-black/60 backdrop-blur-sm px-2 py-1.5 rounded-xl border border-white/20 shadow">
-              <img src="${SPRITES[cust.id]}" alt="${cust.name}" class="w-11 h-11 object-contain" />
-              <span class="text-xs font-bold text-amber-300 whitespace-nowrap">${cust.name} 대기</span>
-            </div>
-
-            <!-- Bottom Foreground: Ash & Pikachu actively searching + Swipeable Juice Ball -->
-            <div class="flex items-end justify-between w-full max-w-sm px-2">
-              <div class="anim-search flex items-end -space-x-3">
-                <img id="ashExplorer" src="${SPRITES.ash}" alt="지우" class="poke-real w-24 h-24 sm:w-28 sm:h-28 object-contain" />
-                <img id="pikaExplorer" src="${SPRITES.pikachu}" alt="피카츄" class="poke-real w-16 h-16 sm:w-20 sm:h-20 object-contain" />
-              </div>
-
-              <!-- Swipe / Tap Pokémon GO Juice Ball -->
-              <div class="flex flex-col items-center gap-1 pointer-events-auto mb-1 mr-1">
-                <button
-                  onpointerdown="onBallPointerDown(event)"
-                  onpointerup="onBallPointerUp(event)"
-                  aria-label="주스 볼 던지기"
-                  class="juice-ball w-14 h-14 rounded-full border-[3px] border-slate-900 shadow-[0_6px_18px_rgba(0,0,0,0.6)] flex items-center justify-center active:scale-90 transition cursor-grab"
-                >
-                  <div class="w-5 h-5 rounded-full bg-white border-[3px] border-slate-900"></div>
-                </button>
-                <span class="px-2 py-0.5 rounded-full bg-black/75 text-amber-300 text-xs font-black whitespace-nowrap">⬆️ 볼 던지기!</span>
-              </div>
-            </div>
-          </div>
-        `;
+        phasePill.textContent = '🕹️ 2단계: 3D 지우 AR 탐험';
+        stageContent.innerHTML = '';
+        document.getElementById('sideOrderImg').src = SPRITES[cust.id];
+        document.getElementById('sideOrderLabel').textContent = `${cust.name} 대기`;
         actionRow.innerHTML = `
-          <button onclick="generateSpawns()" class="flex-1 py-2.5 px-3 rounded-xl border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs sm:text-sm font-bold hover:opacity-90 transition whitespace-nowrap">
+          <button onclick="spawn3DFruits(); setBanner('🔍 새로운 3D 재료들을 다시 배치했어요!')" class="flex-1 py-2.5 px-3 rounded-xl border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs sm:text-sm font-bold hover:opacity-90 transition whitespace-nowrap">
             🔍 주변 다시 스캔
           </button>
-          <div class="flex-1 py-2.5 px-3 rounded-xl bg-[var(--primary)]/15 border border-[var(--primary)]/40 text-center text-xs sm:text-sm font-black whitespace-nowrap">
+          <div id="exploreProgressText" class="flex-1 py-2.5 px-3 rounded-xl bg-[var(--primary)]/15 border border-[var(--primary)]/40 text-center text-xs sm:text-sm font-black whitespace-nowrap">
             🎒 모은 재료 ${state.collected.length} / ${cust.needs.length}
           </div>
         `;
@@ -1308,7 +1785,7 @@
         const hits = requiredBlendHits();
         const pct = Math.round((state.blendSteps / hits) * 100);
         const emojis = cust.needs.map(id => INGREDIENTS[id].emoji).join(' + ');
-        phasePill.textContent = `🍹 3단계: 포켓몬 기술 요리 (${state.blendSteps}/${hits})`;
+        phasePill.textContent = `🍹 3단계: 기술 요리 (${state.blendSteps}/${hits})`;
         stageContent.innerHTML = `
           <div class="anim-pop flex flex-col items-center justify-center gap-3">
             <div class="flex items-end justify-center gap-3">
@@ -1334,10 +1811,10 @@
         `;
       }
 
-      // PHASE 4: SERVE & REWARD
+      // PHASE 4: DONE
       else if (state.phase === 'done') {
         const earn = state.lastEarned || { total: cust.basePrice, base: cust.basePrice, tip: 0, cup: 0 };
-        phasePill.textContent = '🎉 4단계: 주스 완성 & 수익 정산!';
+        phasePill.textContent = '🎉 4단계: 주스 완성!';
         stageContent.innerHTML = `
           <div class="anim-pop flex flex-col items-center text-center gap-2 max-w-sm pointer-events-auto">
             <div class="bg-white/95 text-slate-900 px-4 py-2 rounded-2xl shadow-lg text-sm font-black border-2 border-emerald-400">
@@ -1389,6 +1866,7 @@
 
     loadSave();
     setupHubLink();
+    bindWalkControls();
     render();
   </script>
 </body>
