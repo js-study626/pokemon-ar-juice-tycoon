@@ -318,12 +318,12 @@
 
     const SAVE_KEY = 'ian_ar_juice_tycoon_v4';
 
-    // Level-Up Milestones & Progressive Difficulty
+    // Level-Up Milestones & Progressive Difficulty (Kid-friendly, balanced pacing!)
     const LEVEL_CONFIG = {
-      1: { nextGoal: 300,  fruitCount: 2, waitingCount: 1, waitSec: 34, ringSpeed: 1.15, fruitMoveSpeed: 0.0,  label: '루키 주스 가게' },
-      2: { nextGoal: 750,  fruitCount: 3, waitingCount: 2, waitSec: 32, ringSpeed: 1.55, fruitMoveSpeed: 0.9,  label: '인기 주스 가게' },
-      3: { nextGoal: 1400, fruitCount: 3, waitingCount: 3, waitSec: 30, ringSpeed: 1.95, fruitMoveSpeed: 1.5,  label: '인기 폭발 주스 바' },
-      4: { nextGoal: 2400, fruitCount: 4, waitingCount: 3, waitSec: 28, ringSpeed: 2.35, fruitMoveSpeed: 2.0,  label: '전설의 AR 주스 마스터' }
+      1: { nextGoal: 300,  fruitCount: 2, waitingCount: 1, waitSec: 55, ringSpeed: 1.05, fruitMoveSpeed: 0.0,  label: '루키 주스 가게' },
+      2: { nextGoal: 750,  fruitCount: 3, waitingCount: 2, waitSec: 50, ringSpeed: 1.4,  fruitMoveSpeed: 0.85, label: '인기 주스 가게' },
+      3: { nextGoal: 1400, fruitCount: 3, waitingCount: 3, waitSec: 45, ringSpeed: 1.75, fruitMoveSpeed: 1.35, label: '인기 폭발 주스 바' },
+      4: { nextGoal: 2400, fruitCount: 4, waitingCount: 3, waitSec: 40, ringSpeed: 2.1,  fruitMoveSpeed: 1.8,  label: '전설의 AR 주스 마스터' }
     };
 
     const LEVEL_REWARDS = [
@@ -459,6 +459,8 @@
       level: 1,
       coins: 0,
       reputation: 100,
+      hearts: 3,
+      orderOvertime: false,
       completedDex: new Set(),
       perks: new Set(),
       muted: false,
@@ -1109,6 +1111,8 @@
       state.level = 1;
       state.coins = 0;
       state.reputation = 100;
+      state.hearts = 3;
+      state.orderOvertime = false;
       state.completedDex = new Set();
       state.perks = new Set();
       state.customerIndex = 0;
@@ -1266,10 +1270,12 @@
     function startOrderTimer() {
       stopOrderTimer();
       const cfg = getLevelCfg();
-      const extraPatience = state.perks.has('perk_cup') ? 8 : 0;
+      const extraPatience = state.perks.has('perk_cup') ? 12 : 0;
       state.waitMaxSec = cfg.waitSec + extraPatience;
       state.waitRemaining = state.waitMaxSec;
       state.complainTicks = 0;
+      state.orderOvertime = false;
+      state.orderPenaltyLost = 0;
 
       waitInterval = setInterval(() => {
         if (state.phase !== 'explore' && state.phase !== 'blend') return;
@@ -1277,7 +1283,7 @@
         if (state.waitRemaining <= 0) {
           state.waitRemaining = 0;
           state.complainTicks += 1;
-          if (state.complainTicks % 4 === 1) triggerCustomerComplaint();
+          if (state.complainTicks % 8 === 1) triggerCustomerComplaint();
         }
         updateWaitUI();
       }, 1000);
@@ -1290,9 +1296,15 @@
 
     function triggerCustomerComplaint() {
       const waiting = getWaitingCustomers();
-      const basePen = 5 + waiting.length * 2; // More waiting customers = bigger complaint penalty!
-      const penalty = state.perks.has('perk_radar') ? Math.ceil(basePen / 2) : basePen;
-      state.reputation = Math.max(0, state.reputation - penalty);
+      const basePen = 2 + waiting.length; // Gentle: -3 at Lv.1, -4 at Lv.2, -5 at Lv.3
+      const penalty = state.perks.has('perk_radar') ? Math.max(1, Math.floor(basePen / 2)) : basePen;
+      state.orderOvertime = true;
+
+      // Cap single-round reputation loss to 18 pts and never instant-kill mid-order!
+      const remainCap = Math.max(0, 18 - (state.orderPenaltyLost || 0));
+      const actualLoss = Math.min(penalty, remainCap);
+      state.orderPenaltyLost = (state.orderPenaltyLost || 0) + actualLoss;
+      state.reputation = Math.max(10, state.reputation - actualLoss);
       writeSave();
       playTone(190, 0.22, 'sawtooth', 130);
 
@@ -1300,19 +1312,11 @@
       const layer = document.getElementById('complainLayer');
       layer.innerHTML = `
         <div class="anim-complain px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-black shadow-lg border border-white/40 whitespace-nowrap">
-          😤 ${angryCust.name} 외 ${waiting.length}명 대기: "너무 느려요! (-${penalty}점)"
+          😤 ${angryCust.name} 외 ${waiting.length}명 대기: "조금만 빨리요!${actualLoss > 0 ? ` (-${actualLoss}점)` : ''}"
         </div>
       `;
       setTimeout(() => { layer.innerHTML = ''; }, 1900);
       updateHud();
-
-      if (state.reputation <= 0) {
-        stopOrderTimer();
-        stop3DLoop();
-        state.orderLocked = false;
-        state.phase = 'gameover';
-        render();
-      }
     }
 
     function updateWaitUI() {
@@ -1407,11 +1411,16 @@
       const earned = cust.basePrice + speedTip + cupBonus + lvBonus;
 
       state.coins += earned;
-      state.reputation = Math.min(100, state.reputation + (state.waitRemaining > 0 ? 10 : 3));
+      state.reputation = Math.min(100, state.reputation + (state.waitRemaining > 0 ? 12 : 6));
+      if (state.orderOvertime) {
+        state.hearts = Math.max(0, state.hearts - 1);
+      } else {
+        state.hearts = Math.min(3, state.hearts + 1);
+      }
       state.lastEarned = { total: earned, base: cust.basePrice + lvBonus, tip: speedTip, cup: cupBonus };
       state.orderLocked = false;
       state.completedDex.add(cust.id);
-      state.phase = 'done';
+      state.phase = state.hearts <= 0 ? 'gameover' : 'done';
       state.bannerOverride = null;
 
       // Check Level-Up threshold!
@@ -1513,6 +1522,8 @@
 
     function restartAfterGameOver() {
       state.reputation = 100;
+      state.hearts = 3;
+      state.orderOvertime = false;
       state.orderLocked = false;
       state.collected = [];
       state.blendSteps = 0;
@@ -1555,7 +1566,7 @@
       document.getElementById('levelChip').textContent = `Lv.${state.level}`;
       document.getElementById('coinText').textContent = `${state.coins}/${cfg.nextGoal}원`;
       document.getElementById('lvBar').style.width = `${lvPct}%`;
-      document.getElementById('repText').textContent = state.reputation;
+      document.getElementById('repText').textContent = `${state.reputation} ${'❤️'.repeat(state.hearts)}${'🤍'.repeat(3 - state.hearts)}`;
       document.getElementById('repBar').style.width = `${state.reputation}%`;
       document.getElementById('repBar').className = `h-full transition-all duration-300 ${
         state.reputation > 50 ? 'bg-emerald-500' : state.reputation > 25 ? 'bg-amber-400' : 'bg-rose-500'
@@ -1799,19 +1810,19 @@
         `;
       }
 
-      // GAME OVER
+      // GAME OVER (Only after 3 overtime rounds!)
       else if (state.phase === 'gameover') {
-        phasePill.textContent = '😅 영업 종료 (평판 0점)';
+        phasePill.textContent = '🌙 오늘 영업 마감!';
         stageContent.innerHTML = `
-          <div class="anim-pop flex flex-col items-center text-center gap-2.5 bg-black/85 text-white p-5 rounded-2xl border border-rose-400/60 max-w-sm">
-            <div class="text-3xl">😤💔</div>
-            <div class="text-base font-black">대기 손님 항의로 평판이 0점이 되었어요!</div>
-            <div class="text-xs text-slate-300 leading-relaxed">레이더의 황금빛 신호를 보고 빠르게 과일을 찾아 타이밍에 맞춰 볼을 던져 보세요!</div>
+          <div class="anim-pop flex flex-col items-center text-center gap-2.5 bg-black/85 text-white p-5 rounded-2xl border border-amber-400/60 max-w-sm">
+            <div class="text-3xl">🌙🍹</div>
+            <div class="text-base font-black">오늘 영업이 마감되었어요! (3회 시간 초과)</div>
+            <div class="text-xs text-slate-300 leading-relaxed">모은 코인(${state.coins}원)과 레벨(Lv.${state.level})은 그대로 유지돼요! 하트를 채워 다시 영업해 볼까요?</div>
           </div>
         `;
         actionRow.innerHTML = `
           <button onclick="restartAfterGameOver()" class="w-full py-2.5 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-black shadow whitespace-nowrap">
-            🔄 평판 회복하고 다시 영업하기!
+            ❤️ 하트 채우고 다시 영업 시작!
           </button>
         `;
       }
