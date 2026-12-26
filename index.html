@@ -1,0 +1,1045 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🍹 지우의 AR 포켓몬 주스 가게 타이쿤</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #0b1120;
+      --foreground: #f8fafc;
+      --card: #111827;
+      --card-border: #1f2937;
+      --border: #334155;
+      --muted-foreground: #94a3b8;
+      --primary: #f59e0b;
+      --primary-foreground: #0f172a;
+      --secondary: #1e293b;
+      --secondary-foreground: #f1f5f9;
+    }
+    @keyframes floatDrift {
+      0%, 100% { transform: translate(0px, 0px) scale(1); }
+      50% { transform: translate(4px, -10px) scale(1.06); }
+    }
+    @keyframes hop {
+      0%, 100% { transform: translateY(0) scale(1); }
+      35% { transform: translateY(-18px) scale(1.08); }
+      70% { transform: translateY(-4px) scale(1.02); }
+    }
+    @keyframes shakeHard {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-9deg) scale(1.07); }
+      40% { transform: rotate(9deg) scale(1.09); }
+      60% { transform: rotate(-7deg) scale(1.06); }
+      80% { transform: rotate(7deg) scale(1.03); }
+    }
+    @keyframes slashFX {
+      0% { transform: translate(-90px, -60px) rotate(-28deg) scaleX(0.2); opacity: 0; }
+      35% { transform: translate(0, 0) rotate(-28deg) scaleX(1.3); opacity: 1; }
+      100% { transform: translate(90px, 60px) rotate(-28deg) scaleX(0.3); opacity: 0; }
+    }
+    @keyframes thunderFX {
+      0% { opacity: 0; transform: scale(0.75); }
+      25% { opacity: 1; transform: scale(1.15); }
+      55% { opacity: 0.45; transform: scale(1.0); }
+      80% { opacity: 1; transform: scale(1.1); }
+      100% { opacity: 0; transform: scale(1.2); }
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.72); opacity: 0; }
+      70% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes ballFly {
+      0% { transform: translate(0, 0) scale(1.15) rotate(0deg); opacity: 1; }
+      70% { transform: translate(var(--tx), var(--ty)) scale(0.85) rotate(360deg); opacity: 1; }
+      100% { transform: translate(var(--tx), var(--ty)) scale(1.4) rotate(540deg); opacity: 0; }
+    }
+    @keyframes complainPop {
+      0% { transform: translateY(8px) scale(0.85); opacity: 0; }
+      20% { transform: translateY(0) scale(1.04); opacity: 1; }
+      80% { transform: translateY(-4px) scale(1); opacity: 1; }
+      100% { transform: translateY(-14px) scale(0.95); opacity: 0; }
+    }
+    @keyframes scanLine {
+      0% { top: 0%; opacity: 0.25; }
+      50% { opacity: 0.6; }
+      100% { top: 100%; opacity: 0.25; }
+    }
+    .anim-float { animation: floatDrift 2.6s ease-in-out infinite; }
+    .anim-hop { animation: hop 0.46s ease-out; }
+    .anim-shake { animation: shakeHard 0.42s ease-in-out; }
+    .anim-pop { animation: popIn 0.3s ease-out forwards; }
+    .anim-slash { animation: slashFX 0.48s ease-out forwards; }
+    .anim-thunder { animation: thunderFX 0.56s ease-out forwards; }
+    .anim-ball { animation: ballFly 0.42s cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
+    .anim-complain { animation: complainPop 1.8s ease-out forwards; }
+    .anim-scan { animation: scanLine 3.6s linear infinite; }
+    .poke-real { filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.5)); }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 select-none">
+  <div class="max-w-4xl mx-auto p-3 sm:p-4 space-y-3">
+    <!-- Top Tycoon HUD Header -->
+    <header class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] shadow-sm">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="text-base font-black tracking-tight">🍹 지우의 AR 포켓몬 주스 가게</span>
+        <span id="dexChip" class="text-xs font-bold px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] tabular-nums">도감 0/4</span>
+      </div>
+
+      <!-- Money, Reputation, Shop -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <div id="coinBox" class="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/35 text-xs font-black tabular-nums">
+          <span>💰</span><span id="coinText">0</span><span>원</span>
+        </div>
+        <div id="repBox" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-xs font-black tabular-nums">
+          <span>⭐ 평판</span>
+          <span id="repText">100</span>
+          <div class="w-12 h-2 rounded-full bg-black/20 overflow-hidden">
+            <div id="repBar" class="h-full bg-emerald-500 transition-all duration-300" style="width:100%"></div>
+          </div>
+        </div>
+        <button onclick="openShop()" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition shadow-sm">
+          🛍️ 상점 꾸미기
+        </button>
+      </div>
+    </header>
+
+    <!-- Camera & Weather Controls Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="camBtn" onclick="toggleCamera()" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-sky-600 text-white hover:bg-sky-500 transition shadow-sm">
+          📷 실제 카메라 켜기 (AR)
+        </button>
+        <button id="flipCamBtn" onclick="flipCamera()" class="hidden text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)]">
+          🔄 앞/뒤 전환
+        </button>
+        <label class="cursor-pointer text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-85 transition">
+          🖼️ 집 사진 배경
+          <input type="file" accept="image/*" capture="environment" onchange="loadHousePhoto(event)" class="hidden" />
+        </label>
+      </div>
+
+      <div class="flex items-center gap-1.5 text-xs">
+        <span id="cupBadge" class="px-2 py-1 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold">🥤 기본 컵</span>
+        <span id="decoCountBadge" class="px-2 py-1 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold">🎀 장식 0개</span>
+      </div>
+    </div>
+
+    <!-- Main Full-Size AR Camera Viewport -->
+    <main id="arStage" class="relative w-full h-[430px] sm:h-[480px] rounded-2xl overflow-hidden border-2 border-[var(--border)] bg-slate-900 shadow-lg">
+      <!-- Fallback AR Grid Background (when camera not active) -->
+      <div id="fallbackBg" class="absolute inset-0 pointer-events-none" style="background: radial-gradient(circle at 50% 35%, #1e3a5f 0%, #0f172a 70%, #020617 100%);">
+        <div class="absolute inset-0 opacity-25" style="background-image: linear-gradient(rgba(56,189,248,0.28) 1px, transparent 1px), linear-gradient(90deg, rgba(56,189,248,0.28) 1px, transparent 1px); background-size: 32px 32px;"></div>
+        <div class="anim-scan absolute left-0 right-0 h-0.5 bg-sky-400/70 shadow-[0_0_12px_#38bdf8]"></div>
+      </div>
+
+      <!-- Real Device Camera Video -->
+      <video id="arVideo" autoplay playsinline muted class="hidden absolute inset-0 w-full h-full object-cover pointer-events-none"></video>
+
+      <!-- Custom House Photo -->
+      <img id="housePhoto" alt="우리 집 배경" class="hidden absolute inset-0 w-full h-full object-cover pointer-events-none" />
+
+      <!-- Equipped AR Store Decorations Layer -->
+      <div id="decoLayer" class="absolute inset-x-0 top-12 px-4 flex items-center justify-between pointer-events-none z-10"></div>
+
+      <!-- AR Viewfinder Reticles -->
+      <div class="absolute inset-3 pointer-events-none z-10">
+        <div class="absolute top-0 left-0 w-6 h-6 border-t-2 border-l-2 border-white/80 rounded-tl-md"></div>
+        <div class="absolute top-0 right-0 w-6 h-6 border-t-2 border-r-2 border-white/80 rounded-tr-md"></div>
+        <div class="absolute bottom-0 left-0 w-6 h-6 border-b-2 border-l-2 border-white/80 rounded-bl-md"></div>
+        <div class="absolute bottom-0 right-0 w-6 h-6 border-b-2 border-r-2 border-white/80 rounded-br-md"></div>
+      </div>
+
+      <!-- Top Overlay: Phase Pill + Waiting Customer Queue & Protest Meter -->
+      <div class="absolute top-3 left-4 right-4 flex flex-wrap items-start justify-between gap-2 z-30 pointer-events-none">
+        <div class="flex flex-col gap-1">
+          <span id="phasePill" class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-black/65 text-white backdrop-blur-sm">
+            🚪 1단계: 오프닝 · 손님 주문
+          </span>
+          <span id="lockPill" class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-600/95 text-white w-fit shadow">
+            🔓 손님 입장 가능
+          </span>
+        </div>
+
+        <!-- Waiting Customer Patience Panel (visible during active order) -->
+        <div id="waitPanel" class="hidden pointer-events-auto flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/70 text-white backdrop-blur-md border border-white/15 shadow-md">
+          <img id="waitPokeImg" src="" alt="대기 손님" class="w-9 h-9 object-contain" />
+          <div class="min-w-[115px]">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <span id="waitName">대기 손님</span>
+              <span id="waitSec" class="tabular-nums text-amber-300">25초</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-white/20 overflow-hidden mt-1">
+              <div id="waitBar" class="h-full bg-emerald-400 transition-all duration-300" style="width:100%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Floating Protest / Complain Layer -->
+      <div id="complainLayer" class="absolute top-20 right-5 z-40 pointer-events-none"></div>
+
+      <!-- Random AR Ingredients Spawn Field (Phase 2) -->
+      <div id="spawnField" class="hidden absolute inset-0 z-20 overflow-hidden"></div>
+
+      <!-- Ball Throw FX Layer -->
+      <div id="ballFxLayer" class="absolute inset-0 z-40 pointer-events-none overflow-hidden"></div>
+
+      <!-- Skill VFX Layer -->
+      <div id="vfxLayer" class="absolute inset-0 z-40 pointer-events-none flex items-center justify-center"></div>
+
+      <!-- Main Center Stage Content -->
+      <div id="stageContent" class="relative z-20 w-full h-full flex flex-col items-center justify-center px-4 pt-14 pb-3 pointer-events-none"></div>
+
+      <!-- Toast Bar -->
+      <div id="toast" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-50 px-3.5 py-1.5 rounded-full bg-black/85 text-white text-xs font-bold shadow-lg max-w-[92%] text-center"></div>
+    </main>
+
+    <!-- Bottom Mission Checklist & Action Controls -->
+    <section class="p-3 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-2.5 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div id="recipeStrip" class="flex flex-wrap items-center gap-1.5 text-xs min-w-0"></div>
+        <button id="otherCustBtn" onclick="trySwitchCustomer()" class="text-xs font-semibold px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90 transition shrink-0">
+          🚪 다른 손님
+        </button>
+      </div>
+      <div id="actionRow" class="flex flex-wrap items-center gap-2"></div>
+    </section>
+  </div>
+
+  <!-- Shop Modal Overlay -->
+  <div id="shopModal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-[var(--border)]">
+        <div class="flex items-center gap-2">
+          <span class="text-base font-black">🛍️ 주스 가게 업그레이드 상점</span>
+          <span id="shopCoinBadge" class="text-xs font-black px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-500 tabular-nums">💰 0원</span>
+        </div>
+        <button onclick="closeShop()" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)]">닫기 ✕</button>
+      </div>
+      <div id="shopList" class="p-4 space-y-2.5 max-h-[70vh] overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <script>
+    const SPRITES = {
+      ash: "./assets/ash_ar.png",
+      pikachu: "./assets/pikachu_ar.png",
+      squirtle: "./assets/squirtle_ar.png",
+      eevee: "./assets/eevee_ar.png",
+      charmander: "./assets/charmander_ar.png"
+    };
+
+    // Web Audio Sound Synth
+    let audioCtx = null;
+    function playTone(freq, duration = 0.12, type = 'sine', slideTo = null) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);
+        gain.gain.setValueAtTime(0.11, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    const INGREDIENTS = {
+      mango:      { id: 'mango',      name: '태양 망고',    emoji: '🥭' },
+      ice:        { id: 'ice',        name: '반짝 얼음',    emoji: '🧊' },
+      strawberry: { id: 'strawberry', name: '눈꽃 딸기',    emoji: '🍓' },
+      blueberry:  { id: 'blueberry',  name: '빗방울 베리',  emoji: '🫐' },
+      lemon:      { id: 'lemon',      name: '짜릿 레몬',    emoji: '🍋' },
+      honey:      { id: 'honey',      name: '달콤 꿀시럽',  emoji: '🍯' },
+      peach:      { id: 'peach',      name: '복숭아',      emoji: '🍑' },
+      banana:     { id: 'banana',     name: '바나나',      emoji: '🍌' }
+    };
+    const ALL_ING_IDS = Object.keys(INGREDIENTS);
+
+    const CUSTOMERS = [
+      {
+        id: 'pikachu',
+        name: '피카츄',
+        recipeName: '100만볼트 망고 얼음 주스',
+        quote: '피카! 태양 망고랑 반짝 얼음으로 주스 주세요!',
+        needs: ['mango', 'ice'],
+        basePrice: 150,
+        juiceColor: '#fbbf24',
+        juiceAccent: '#38bdf8'
+      },
+      {
+        id: 'squirtle',
+        name: '꼬부기',
+        recipeName: '물대포 블루베리 쿨러',
+        quote: '꼬북! 빗방울 베리랑 반짝 얼음 주스 주세요!',
+        needs: ['blueberry', 'ice'],
+        basePrice: 170,
+        juiceColor: '#38bdf8',
+        juiceAccent: '#6366f1'
+      },
+      {
+        id: 'eevee',
+        name: '이브이',
+        recipeName: '눈꽃 딸기 꿀 스무디',
+        quote: '이브! 눈꽃 딸기랑 달콤 꿀시럽 주스 주세요!',
+        needs: ['strawberry', 'honey'],
+        basePrice: 190,
+        juiceColor: '#f472b6',
+        juiceAccent: '#fbbf24'
+      },
+      {
+        id: 'charmander',
+        name: '파이리',
+        recipeName: '불꽃 레몬 망고 에이드',
+        quote: '파이! 짜릿 레몬이랑 태양 망고 주스 주세요!',
+        needs: ['lemon', 'mango'],
+        basePrice: 200,
+        juiceColor: '#fb923c',
+        juiceAccent: '#facc15'
+      }
+    ];
+
+    const SHOP_ITEMS = [
+      { id: 'cup_crystal', type: 'cup', name: '💎 크리스탈 유리컵', desc: '주스 판매 가격 +60원! 컵이 반짝여요.', price: 150, cupBonus: 60, cupStyle: 'border-sky-300 shadow-[0_0_20px_rgba(56,189,248,0.65)]' },
+      { id: 'cup_gold',    type: 'cup', name: '🏆 황금 포켓볼 컵', desc: '주스 판매 가격 +140원! 전설의 황금빛 컵!', price: 320, cupBonus: 140, cupStyle: 'border-amber-300 shadow-[0_0_25px_rgba(250,204,21,0.85)]' },
+      { id: 'deco_garland', type: 'deco', name: '🎊 무지개 가게 가랜드', desc: 'AR 가게 위쪽 장식 + 뒷손님 대기 시간 +8초!', price: 120, patienceBonus: 8, badge: '🎊🌈✨' },
+      { id: 'deco_plant',   type: 'deco', name: '🪴 포켓몬 화분 & 풍선', desc: 'AR 가게 장식 + 항의 감점 절반으로 감소!', price: 200, reducePenalty: true, badge: '🪴🎈⚡' },
+      { id: 'tool_turbo',   type: 'tool', name: '⚡ 터보 믹서기', desc: '포켓몬 기술 2번만 눌러도 주스 초고속 완성!', price: 240 }
+    ];
+
+    const state = {
+      phase: 'order', // 'order' | 'explore' | 'blend' | 'done' | 'gameover'
+      customerIndex: 0,
+      orderLocked: false,
+      collected: [],
+      blendSteps: 0,
+      lastSkillText: '',
+      coins: 0,
+      reputation: 100,
+      completedDex: new Set(),
+      owned: new Set(),
+      equippedCup: 'basic',
+      cameraActive: false,
+      cameraStream: null,
+      facingMode: 'environment',
+      housePhotoUrl: null,
+      // Waiting customer timer
+      waitMaxSec: 26,
+      waitRemaining: 26,
+      complainTicks: 0,
+      // Active random AR spawns
+      spawns: []
+    };
+
+    let spawnInterval = null;
+    let waitInterval = null;
+    let toastTimer = null;
+
+    function currentCustomer() { return CUSTOMERS[state.customerIndex]; }
+    function waitingCustomer() { return CUSTOMERS[(state.customerIndex + 1) % CUSTOMERS.length]; }
+    function hasAllIngredients() { return currentCustomer().needs.every(id => state.collected.includes(id)); }
+    function requiredBlendHits() { return state.owned.has('tool_turbo') ? 2 : 3; }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    // Camera AR Functions
+    async function startCameraStream() {
+      const video = document.getElementById('arVideo');
+      const photo = document.getElementById('housePhoto');
+      const camBtn = document.getElementById('camBtn');
+      const flipBtn = document.getElementById('flipCamBtn');
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('이 창에서는 카메라 권한이 막혀 있어요! 브라우저(localhost)로 열거나 [🖼️ 집 사진]을 써 보세요.');
+        return;
+      }
+
+      if (state.cameraStream) {
+        state.cameraStream.getTracks().forEach(t => t.stop());
+      }
+
+      try {
+        let stream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: state.facingMode }, audio: false });
+        } catch (err) {
+          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        }
+        state.cameraStream = stream;
+        state.cameraActive = true;
+        state.housePhotoUrl = null;
+        photo.classList.add('hidden');
+        document.getElementById('fallbackBg').classList.add('hidden');
+        video.srcObject = stream;
+        video.classList.remove('hidden');
+        camBtn.textContent = '📷 카메라 끄기 (AR ON)';
+        camBtn.className = 'text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-500 transition shadow-sm';
+        flipBtn.classList.remove('hidden');
+        playTone(640, 0.14, 'triangle', 880);
+        showToast('📷 실제 카메라 AR이 켜졌어요! 방 안을 비춰 보세요!');
+      } catch (e) {
+        showToast('카메라 권한이 거부되었거나 제한된 창이에요. [🖼️ 집 사진 배경]으로 바로 체험해 보세요!');
+      }
+    }
+
+    function toggleCamera() {
+      if (state.cameraActive && state.cameraStream) {
+        state.cameraStream.getTracks().forEach(t => t.stop());
+        state.cameraStream = null;
+        state.cameraActive = false;
+        document.getElementById('arVideo').classList.add('hidden');
+        document.getElementById('fallbackBg').classList.remove('hidden');
+        const camBtn = document.getElementById('camBtn');
+        camBtn.textContent = '📷 실제 카메라 켜기 (AR)';
+        camBtn.className = 'text-xs font-bold px-3 py-1.5 rounded-lg bg-sky-600 text-white hover:bg-sky-500 transition shadow-sm';
+        document.getElementById('flipCamBtn').classList.add('hidden');
+        showToast('카메라를 껐어요.');
+      } else {
+        startCameraStream();
+      }
+    }
+
+    function flipCamera() {
+      state.facingMode = state.facingMode === 'environment' ? 'user' : 'environment';
+      if (state.cameraActive) startCameraStream();
+    }
+
+    function loadHousePhoto(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (state.cameraActive) toggleCamera();
+        state.housePhotoUrl = reader.result;
+        const photo = document.getElementById('housePhoto');
+        photo.src = state.housePhotoUrl;
+        photo.classList.remove('hidden');
+        document.getElementById('fallbackBg').classList.add('hidden');
+        playTone(560, 0.14, 'triangle', 760);
+        showToast('🏠 우리 집 사진이 AR 배경으로 설정되었어요!');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Waiting Customer Patience & Complaint Timer
+    function startOrderTimer() {
+      stopOrderTimer();
+      const extraPatience = state.owned.has('deco_garland') ? 8 : 0;
+      state.waitMaxSec = 26 + extraPatience;
+      state.waitRemaining = state.waitMaxSec;
+      state.complainTicks = 0;
+
+      waitInterval = setInterval(() => {
+        if (state.phase !== 'explore' && state.phase !== 'blend') return;
+        state.waitRemaining -= 1;
+
+        if (state.waitRemaining <= 0) {
+          state.waitRemaining = 0;
+          state.complainTicks += 1;
+          if (state.complainTicks % 4 === 1) {
+            triggerCustomerComplaint();
+          }
+        }
+        updateWaitUI();
+      }, 1000);
+      updateWaitUI();
+    }
+
+    function stopOrderTimer() {
+      if (waitInterval) {
+        clearInterval(waitInterval);
+        waitInterval = null;
+      }
+    }
+
+    function triggerCustomerComplaint() {
+      const penalty = state.owned.has('deco_plant') ? 4 : 8;
+      state.reputation = Math.max(0, state.reputation - penalty);
+      playTone(190, 0.22, 'sawtooth', 130);
+
+      const waitCust = waitingCustomer();
+      const layer = document.getElementById('complainLayer');
+      layer.innerHTML = `
+        <div class="anim-complain px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-black shadow-lg border border-white/40">
+          😤 ${waitCust.name}: "너무 오래 기다렸어요! (-${penalty}점)"
+        </div>
+      `;
+      setTimeout(() => { layer.innerHTML = ''; }, 1850);
+
+      updateHud();
+
+      if (state.reputation <= 0) {
+        stopOrderTimer();
+        stopSpawning();
+        state.orderLocked = false;
+        state.phase = 'gameover';
+        render();
+      }
+    }
+
+    function updateWaitUI() {
+      const panel = document.getElementById('waitPanel');
+      if (state.phase === 'explore' || state.phase === 'blend') {
+        const waitCust = waitingCustomer();
+        panel.classList.remove('hidden');
+        document.getElementById('waitPokeImg').src = SPRITES[waitCust.id];
+        document.getElementById('waitName').textContent = `대기: ${waitCust.name}`;
+        const pct = Math.max(0, Math.round((state.waitRemaining / state.waitMaxSec) * 100));
+        const bar = document.getElementById('waitBar');
+        bar.style.width = `${pct}%`;
+        const secEl = document.getElementById('waitSec');
+        if (state.waitRemaining === 0) {
+          secEl.textContent = '😤 항의 중!';
+          secEl.className = 'tabular-nums text-rose-400 font-black';
+          bar.className = 'h-full bg-rose-500 transition-all duration-300';
+        } else if (pct < 35) {
+          secEl.textContent = `${state.waitRemaining}초`;
+          secEl.className = 'tabular-nums text-amber-300 font-bold';
+          bar.className = 'h-full bg-amber-400 transition-all duration-300';
+        } else {
+          secEl.textContent = `${state.waitRemaining}초`;
+          secEl.className = 'tabular-nums text-emerald-300 font-bold';
+          bar.className = 'h-full bg-emerald-400 transition-all duration-300';
+        }
+      } else {
+        panel.classList.add('hidden');
+      }
+    }
+
+    // Random AR Fruit Spawner (Phase 2)
+    function generateSpawns() {
+      const cust = currentCustomer();
+      const missingNeeds = cust.needs.filter(id => !state.collected.includes(id));
+      const pool = [];
+
+      // Always guarantee at least 1-2 needed ingredients on screen so kids don't get stuck
+      missingNeeds.forEach(id => pool.push(id));
+      while (pool.length < 5) {
+        const randId = ALL_ING_IDS[Math.floor(Math.random() * ALL_ING_IDS.length)];
+        pool.push(randId);
+      }
+
+      // Shuffle and place at non-overlapping random AR coordinates
+      const slots = [
+        { x: 14, y: 24 },
+        { x: 46, y: 20 },
+        { x: 76, y: 26 },
+        { x: 22, y: 52 },
+        { x: 72, y: 50 }
+      ];
+      state.spawns = pool.slice(0, 5).map((ingId, idx) => {
+        const base = slots[idx];
+        return {
+          uid: `${Date.now()}_${idx}_${Math.random()}`,
+          ingId,
+          x: Math.max(8, Math.min(82, base.x + (Math.random() * 10 - 5))),
+          y: Math.max(18, Math.min(58, base.y + (Math.random() * 10 - 5))),
+          delay: (idx * 0.35).toFixed(2)
+        };
+      });
+      renderSpawnField();
+    }
+
+    function startSpawning() {
+      stopSpawning();
+      generateSpawns();
+      spawnInterval = setInterval(() => {
+        if (state.phase === 'explore' && !hasAllIngredients()) {
+          generateSpawns();
+        }
+      }, 4200);
+    }
+
+    function stopSpawning() {
+      if (spawnInterval) {
+        clearInterval(spawnInterval);
+        spawnInterval = null;
+      }
+    }
+
+    function renderSpawnField() {
+      const field = document.getElementById('spawnField');
+      if (state.phase !== 'explore') {
+        field.classList.add('hidden');
+        field.innerHTML = '';
+        return;
+      }
+      field.classList.remove('hidden');
+      const cust = currentCustomer();
+
+      field.innerHTML = state.spawns.map(sp => {
+        const ing = INGREDIENTS[sp.ingId];
+        const needed = cust.needs.includes(sp.ingId) && !state.collected.includes(sp.ingId);
+        return `
+          <button
+            onclick="catchSpawn('${sp.uid}', '${sp.ingId}', event)"
+            style="left:${sp.x}%; top:${sp.y}%; animation-delay:${sp.delay}s;"
+            class="anim-float absolute pointer-events-auto flex flex-col items-center justify-center px-3 py-2 rounded-2xl border-2 shadow-xl transition active:scale-90 ${
+              needed
+                ? 'bg-white/95 border-amber-400 text-slate-900 ring-4 ring-amber-300/65'
+                : 'bg-white/80 border-white/60 text-slate-800'
+            }"
+          >
+            <span class="text-2xl leading-none">${ing.emoji}</span>
+            <span class="text-xs font-black mt-0.5 whitespace-nowrap">${ing.name}</span>
+            ${needed ? '<span class="text-xs font-bold text-amber-600">🔴 캐치!</span>' : ''}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function launchJuiceBall(targetClientX, targetClientY) {
+      const stageRect = document.getElementById('arStage').getBoundingClientRect();
+      const startX = stageRect.width / 2;
+      const startY = stageRect.height - 28;
+      const targetX = targetClientX - stageRect.left;
+      const targetY = targetClientY - stageRect.top;
+      const dx = targetX - startX;
+      const dy = targetY - startY;
+
+      const fx = document.getElementById('ballFxLayer');
+      const ball = document.createElement('div');
+      ball.className = 'anim-ball absolute w-10 h-10 -ml-5 -mt-5 rounded-full border-2 border-slate-900 shadow-lg flex items-center justify-center';
+      ball.style.left = `${startX}px`;
+      ball.style.top = `${startY}px`;
+      ball.style.setProperty('--tx', `${dx}px`);
+      ball.style.setProperty('--ty', `${dy}px`);
+      ball.style.background = 'linear-gradient(180deg, #ef4444 0%, #ef4444 46%, #111827 46%, #111827 54%, #ffffff 54%, #ffffff 100%)';
+      ball.innerHTML = `<div class="w-3.5 h-3.5 rounded-full bg-white border-2 border-slate-900"></div>`;
+      fx.appendChild(ball);
+      setTimeout(() => ball.remove(), 460);
+    }
+
+    function catchSpawn(uid, ingId, evt) {
+      if (evt) launchJuiceBall(evt.clientX, evt.clientY);
+      const ing = INGREDIENTS[ingId];
+      const cust = currentCustomer();
+
+      const ashImg = document.getElementById('ashExplorer');
+      const pikaImg = document.getElementById('pikaExplorer');
+      [ashImg, pikaImg].forEach(el => {
+        if (el) {
+          el.classList.remove('anim-hop');
+          void el.offsetWidth;
+          el.classList.add('anim-hop');
+        }
+      });
+
+      state.spawns = state.spawns.filter(s => s.uid !== uid);
+
+      if (!cust.needs.includes(ingId)) {
+        playTone(270, 0.12, 'sine');
+        showToast(`${ing.emoji} ${ing.name}은(는) 지금 주문에 없어요! 필요한 재료를 잡아 보세요!`);
+        renderSpawnField();
+        return;
+      }
+      if (state.collected.includes(ingId)) {
+        showToast(`${ing.emoji} ${ing.name}은(는) 이미 잡았어요!`);
+        renderSpawnField();
+        return;
+      }
+
+      state.collected.push(ingId);
+      playTone(587, 0.14, 'triangle', 920);
+
+      if (hasAllIngredients()) {
+        stopSpawning();
+        showToast(`🎉 ${ing.emoji} ${ing.name} 겟! 모든 재료 완성! 주스를 만들어요!`);
+        setTimeout(() => {
+          state.phase = 'blend';
+          state.blendSteps = 0;
+          state.lastSkillText = '아이언테일과 100만볼트로 빠르게 주스를 완성해요!';
+          render();
+        }, 420);
+      } else {
+        showToast(`🔴 ${ing.emoji} ${ing.name} 겟!`);
+        render();
+      }
+    }
+
+    function triggerSkillVFX(skillType) {
+      const vfx = document.getElementById('vfxLayer');
+      if (skillType === 'irontail') {
+        vfx.innerHTML = `<div class="anim-slash w-72 h-6 rounded-full bg-gradient-to-r from-transparent via-white to-sky-300 shadow-[0_0_28px_#ffffff]"></div>`;
+      } else {
+        vfx.innerHTML = `
+          <div class="anim-thunder flex flex-col items-center justify-center">
+            <div class="text-6xl drop-shadow-[0_0_20px_#facc15]">⚡⚡⚡</div>
+            <div class="px-3.5 py-1 rounded-full bg-gradient-to-r from-amber-400 via-pink-500 to-sky-400 text-white text-xs font-black shadow-lg">
+              100만볼트 초고속 블렌딩!
+            </div>
+          </div>
+        `;
+      }
+      setTimeout(() => { vfx.innerHTML = ''; }, 560);
+    }
+
+    function useSkill(skillType) {
+      if (state.phase !== 'blend') return;
+      state.blendSteps += 1;
+
+      if (skillType === 'irontail') {
+        state.lastSkillText = '⚔️ 아이언테일로 과일과 얼음을 깔끔하게 썰었어요!';
+        playTone(680, 0.15, 'sawtooth', 300);
+      } else {
+        state.lastSkillText = '⚡ 100만볼트로 달콤한 시럽을 초고속 블렌딩!';
+        playTone(500, 0.18, 'triangle', 1150);
+      }
+      triggerSkillVFX(skillType);
+
+      const cup = document.getElementById('blenderCup');
+      if (cup) {
+        cup.classList.remove('anim-shake');
+        void cup.offsetWidth;
+        cup.classList.add('anim-shake');
+      }
+
+      if (state.blendSteps >= requiredBlendHits()) {
+        setTimeout(() => completeOrder(), 420);
+      } else {
+        render();
+      }
+    }
+
+    function getCupBonus() {
+      if (state.equippedCup === 'cup_gold') return 140;
+      if (state.equippedCup === 'cup_crystal') return 60;
+      return 0;
+    }
+
+    function getCupStyle() {
+      if (state.equippedCup === 'cup_gold') return 'border-amber-300 shadow-[0_0_25px_rgba(250,204,21,0.85)]';
+      if (state.equippedCup === 'cup_crystal') return 'border-sky-300 shadow-[0_0_20px_rgba(56,189,248,0.65)]';
+      return 'border-white';
+    }
+
+    function completeOrder() {
+      stopOrderTimer();
+      stopSpawning();
+      const cust = currentCustomer();
+      const speedTip = state.waitRemaining > 12 ? 50 : state.waitRemaining > 0 ? 20 : 0;
+      const cupBonus = getCupBonus();
+      const earned = cust.basePrice + speedTip + cupBonus;
+
+      state.coins += earned;
+      state.reputation = Math.min(100, state.reputation + (state.waitRemaining > 0 ? 8 : 2));
+      state.lastEarned = { total: earned, base: cust.basePrice, tip: speedTip, cup: cupBonus };
+      state.orderLocked = false;
+      state.completedDex.add(cust.id);
+      state.phase = 'done';
+
+      playTone(523, 0.12, 'triangle', 784);
+      setTimeout(() => playTone(784, 0.24, 'triangle', 1046), 120);
+      render();
+    }
+
+    function trySwitchCustomer() {
+      if (state.orderLocked) {
+        playTone(200, 0.16, 'sawtooth', 150);
+        showToast('🔒 한 손님 집중 모드! 지금 손님 주스를 완성해야 다음 손님을 받을 수 있어요!');
+        return;
+      }
+      state.customerIndex = (state.customerIndex + 1) % CUSTOMERS.length;
+      state.phase = 'order';
+      state.collected = [];
+      state.blendSteps = 0;
+      playTone(460, 0.1, 'sine', 600);
+      render();
+    }
+
+    function startCurrentOrder() {
+      state.orderLocked = true;
+      state.collected = [];
+      state.blendSteps = 0;
+      state.phase = 'explore';
+      playTone(520, 0.14, 'triangle', 720);
+      startOrderTimer();
+      startSpawning();
+      showToast('🔴 떠다니는 재료를 눌러 주스 볼을 던져 잡아 보세요!');
+      render();
+    }
+
+    function nextCustomerAfterDone() {
+      state.customerIndex = (state.customerIndex + 1) % CUSTOMERS.length;
+      state.phase = 'order';
+      state.collected = [];
+      state.blendSteps = 0;
+      playTone(460, 0.12, 'sine', 660);
+      render();
+    }
+
+    function restartGame() {
+      state.coins = 0;
+      state.reputation = 100;
+      state.customerIndex = 0;
+      state.orderLocked = false;
+      state.collected = [];
+      state.blendSteps = 0;
+      state.phase = 'order';
+      render();
+    }
+
+    // Shop Functions
+    function openShop() {
+      document.getElementById('shopModal').classList.remove('hidden');
+      renderShop();
+    }
+    function closeShop() {
+      document.getElementById('shopModal').classList.add('hidden');
+    }
+    function buyItem(itemId) {
+      const item = SHOP_ITEMS.find(i => i.id === itemId);
+      if (!item) return;
+      if (state.owned.has(itemId)) {
+        if (item.type === 'cup') {
+          state.equippedCup = itemId;
+          playTone(580, 0.12, 'triangle', 740);
+          renderShop();
+          render();
+        }
+        return;
+      }
+      if (state.coins < item.price) {
+        playTone(200, 0.14, 'sawtooth');
+        showToast(`💰 코인이 부족해요! 주스를 더 팔아 ${item.price}원을 모아 보세요!`);
+        return;
+      }
+      state.coins -= item.price;
+      state.owned.add(itemId);
+      if (item.type === 'cup') state.equippedCup = itemId;
+      playTone(620, 0.14, 'triangle', 980);
+      showToast(`🛍️ ${item.name} 구매 완료! 가게에 바로 적용됐어요!`);
+      renderShop();
+      render();
+    }
+
+    function renderShop() {
+      document.getElementById('shopCoinBadge').textContent = `💰 ${state.coins}원`;
+      const list = document.getElementById('shopList');
+      list.innerHTML = SHOP_ITEMS.map(item => {
+        const owned = state.owned.has(item.id);
+        const equipped = item.type === 'cup' && state.equippedCup === item.id;
+        const canAfford = state.coins >= item.price;
+        let btnHtml = '';
+        if (equipped) {
+          btnHtml = `<span class="text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-500">장착 중 ✓</span>`;
+        } else if (owned && item.type === 'cup') {
+          btnHtml = `<button onclick="buyItem('${item.id}')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)]">장착하기</button>`;
+        } else if (owned) {
+          btnHtml = `<span class="text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-500">적용됨 ✓</span>`;
+        } else {
+          btnHtml = `<button onclick="buyItem('${item.id}')" class="text-xs font-bold px-3 py-1.5 rounded-lg ${canAfford ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--secondary)] text-[var(--muted-foreground)] opacity-70'}">💰 ${item.price}원 구매</button>`;
+        }
+        return `
+          <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+            <div class="min-w-0">
+              <div class="text-sm font-bold">${item.name}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${item.desc}</div>
+            </div>
+            <div class="shrink-0">${btnHtml}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateHud() {
+      document.getElementById('coinText').textContent = state.coins;
+      document.getElementById('repText').textContent = state.reputation;
+      document.getElementById('repBar').style.width = `${state.reputation}%`;
+      document.getElementById('repBar').className = `h-full transition-all duration-300 ${
+        state.reputation > 50 ? 'bg-emerald-500' : state.reputation > 25 ? 'bg-amber-400' : 'bg-rose-500'
+      }`;
+      document.getElementById('dexChip').textContent = `도감 ${state.completedDex.size}/${CUSTOMERS.length}`;
+
+      const cupLabel = state.equippedCup === 'cup_gold' ? '🏆 황금 포켓볼 컵' : state.equippedCup === 'cup_crystal' ? '💎 크리스탈 컵' : '🥤 기본 컵';
+      document.getElementById('cupBadge').textContent = cupLabel;
+
+      const decos = SHOP_ITEMS.filter(i => i.type === 'deco' && state.owned.has(i.id));
+      document.getElementById('decoCountBadge').textContent = `🎀 장식 ${decos.length}개`;
+
+      const decoLayer = document.getElementById('decoLayer');
+      decoLayer.innerHTML = decos.map(d =>
+        `<span class="px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-sm text-base shadow border border-white/25">${d.badge}</span>`
+      ).join('');
+    }
+
+    function render() {
+      updateHud();
+      updateWaitUI();
+
+      const cust = currentCustomer();
+      const phasePill = document.getElementById('phasePill');
+      const lockPill = document.getElementById('lockPill');
+      const otherBtn = document.getElementById('otherCustBtn');
+      const stageContent = document.getElementById('stageContent');
+      const recipeStrip = document.getElementById('recipeStrip');
+      const actionRow = document.getElementById('actionRow');
+
+      if (state.orderLocked) {
+        lockPill.textContent = '🔒 한 손님 집중 모드 (다른 손님 대기 중)';
+        lockPill.className = 'inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-600/95 text-white w-fit shadow';
+        otherBtn.textContent = '🔒 다른 손님 대기';
+      } else {
+        lockPill.textContent = '🔓 손님 입장 가능';
+        lockPill.className = 'inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-600/95 text-white w-fit shadow';
+        otherBtn.textContent = '🚪 다른 손님';
+      }
+
+      const chips = cust.needs.map(id => {
+        const ing = INGREDIENTS[id];
+        const got = state.collected.includes(id);
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-bold ${
+          got ? 'bg-emerald-500/15 border-emerald-500/40' : 'bg-[var(--secondary)] border-[var(--border)]'
+        }">${got ? '✅' : '⬜'} ${ing.emoji} ${ing.name}</span>`;
+      }).join('');
+      recipeStrip.innerHTML = `<span class="font-black text-xs">${cust.name} 주문 (${cust.recipeName}):</span> ${chips}`;
+
+      renderSpawnField();
+
+      if (state.phase === 'order') {
+        phasePill.textContent = '🚪 1단계: 오프닝 · 손님 주문';
+        const ingCards = cust.needs.map(id => {
+          const ing = INGREDIENTS[id];
+          return `<div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/95 text-slate-900 text-xs font-black shadow border border-amber-300">${ing.emoji} ${ing.name}</div>`;
+        }).join('');
+
+        stageContent.innerHTML = `
+          <div class="anim-pop flex flex-col items-center text-center gap-2 max-w-sm">
+            <div class="bg-white/95 text-slate-900 px-4 py-2 rounded-2xl shadow-lg text-sm font-black border-2 border-amber-300">
+              “${cust.quote}”
+            </div>
+            <img src="${SPRITES[cust.id]}" alt="${cust.name}" class="anim-float poke-real w-36 h-36 sm:w-40 sm:h-40 object-contain" />
+            <div class="flex flex-col items-center gap-1.5 bg-black/60 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-white/20">
+              <span class="text-xs font-bold text-amber-300">📋 필요한 재료 카드</span>
+              <div class="flex items-center gap-2">${ingCards}</div>
+            </div>
+          </div>
+        `;
+        actionRow.innerHTML = `
+          <button onclick="startCurrentOrder()" class="w-full py-2.5 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-black shadow hover:opacity-95 active:scale-[0.99] transition">
+            🔒 주문 받기! 지우와 AR 재료 찾으러 출발!
+          </button>
+        `;
+      }
+
+      else if (state.phase === 'explore') {
+        phasePill.textContent = '📷 2단계: 지우의 AR 랜덤 재료 캐치';
+        stageContent.innerHTML = `
+          <div class="w-full h-full flex flex-col justify-end items-center pb-1">
+            <div class="flex items-end justify-center gap-2">
+              <img id="ashExplorer" src="${SPRITES.ash}" alt="지우" class="poke-real w-28 h-28 sm:w-32 sm:h-32 object-contain" />
+              <img id="pikaExplorer" src="${SPRITES.pikachu}" alt="피카츄" class="poke-real w-20 h-20 sm:w-24 sm:h-24 object-contain -ml-3" />
+            </div>
+            <div class="mt-1 px-3 py-1 rounded-full bg-black/65 text-white text-xs font-bold backdrop-blur-sm">
+              🔴 위에 떠다니는 필요한 재료를 터치해 주스 볼로 캐치하세요!
+            </div>
+          </div>
+        `;
+        actionRow.innerHTML = `
+          <button onclick="generateSpawns()" class="flex-1 py-2.5 px-3 rounded-xl border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs sm:text-sm font-bold hover:opacity-90 transition">
+            🔍 AR 주변 다시 스캔 (새 재료)
+          </button>
+          <button onclick="showToast('필요한 재료를 모두 잡으면 자동으로 주스 만들기로 넘어가요!')" class="flex-1 py-2.5 px-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-bold opacity-90">
+            🎒 모은 재료: ${state.collected.length} / ${cust.needs.length}
+          </button>
+        `;
+      }
+
+      else if (state.phase === 'blend') {
+        const hits = requiredBlendHits();
+        const pct = Math.round((state.blendSteps / hits) * 100);
+        const emojis = cust.needs.map(id => INGREDIENTS[id].emoji).join(' + ');
+        phasePill.textContent = `🍹 3단계: 포켓몬 기술로 주스 만들기 (${state.blendSteps}/${hits})`;
+        stageContent.innerHTML = `
+          <div class="anim-pop flex flex-col items-center justify-center gap-2.5">
+            <div class="flex items-end justify-center gap-3">
+              <img src="${SPRITES.ash}" alt="지우" class="poke-real w-28 h-28 object-contain" />
+              <div id="blenderCup" class="relative w-28 h-32 rounded-b-3xl rounded-t-xl border-4 ${getCupStyle()} bg-white/30 backdrop-blur-md overflow-hidden flex flex-col items-center justify-end">
+                <div class="w-full transition-all duration-300" style="height:${Math.max(24, pct)}%; background: linear-gradient(180deg, ${cust.juiceAccent}, ${cust.juiceColor});"></div>
+                <div class="absolute inset-0 flex items-center justify-center text-3xl drop-shadow">${emojis}</div>
+              </div>
+              <img src="${SPRITES.pikachu}" alt="피카츄" class="poke-real w-24 h-24 object-contain" />
+            </div>
+            <div class="w-56 h-3 rounded-full bg-black/50 overflow-hidden border border-white/50">
+              <div class="h-full transition-all duration-300 bg-amber-400" style="width:${pct}%"></div>
+            </div>
+            <div class="px-3.5 py-1 rounded-full bg-black/75 text-white text-xs font-bold text-center">
+              ${state.lastSkillText}
+            </div>
+          </div>
+        `;
+        actionRow.innerHTML = `
+          <button onclick="useSkill('irontail')" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-700 text-white text-sm font-black shadow hover:opacity-95 active:scale-[0.98] transition border border-white/20">
+            ⚔️ 아이언테일 (자르기)
+          </button>
+          <button onclick="useSkill('thunderbolt')" class="flex-1 py-2.5 px-3 rounded-xl bg-amber-500 text-slate-950 text-sm font-black shadow hover:opacity-95 active:scale-[0.98] transition">
+            ⚡ 100만볼트 (섞기)
+          </button>
+        `;
+      }
+
+      else if (state.phase === 'done') {
+        const earn = state.lastEarned || { total: cust.basePrice, base: cust.basePrice, tip: 0, cup: 0 };
+        phasePill.textContent = '🎉 4단계: 주스 완성 & 수익 정산!';
+        stageContent.innerHTML = `
+          <div class="anim-pop flex flex-col items-center text-center gap-2 max-w-sm">
+            <div class="bg-white/95 text-slate-900 px-4 py-2 rounded-2xl shadow-lg text-sm font-black border-2 border-emerald-400">
+              💖 “우와! ${cust.recipeName} 최고야!”
+            </div>
+            <div class="flex items-center justify-center gap-4">
+              <img src="${SPRITES[cust.id]}" alt="${cust.name}" class="anim-hop poke-real w-32 h-32 object-contain" />
+              <div class="w-20 h-24 rounded-b-3xl rounded-t-xl border-4 ${getCupStyle()} flex items-center justify-center text-3xl" style="background: linear-gradient(180deg, ${cust.juiceAccent}, ${cust.juiceColor});">
+                🍹
+              </div>
+            </div>
+            <div class="bg-black/75 text-white px-4 py-2 rounded-2xl text-xs font-bold space-y-0.5 border border-white/20">
+              <div class="text-amber-300 text-sm font-black">💰 +${earn.total}원 획득!</div>
+              <div>기본 ${earn.base}원${earn.tip ? ` + ⚡ 스피드 팁 ${earn.tip}원` : ''}${earn.cup ? ` + 🥤 컵 보너스 ${earn.cup}원` : ''}</div>
+            </div>
+          </div>
+        `;
+        actionRow.innerHTML = `
+          <button onclick="openShop()" class="py-2.5 px-4 rounded-xl border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] text-sm font-bold hover:opacity-90 transition">
+            🛍️ 번 돈으로 상점 가기
+          </button>
+          <button onclick="nextCustomerAfterDone()" class="flex-1 py-2.5 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-black shadow hover:opacity-95 transition">
+            🚪 다음 손님 맞이하기!
+          </button>
+        `;
+      }
+
+      else if (state.phase === 'gameover') {
+        phasePill.textContent = '😅 영업 종료 (평판 0점)';
+        stageContent.innerHTML = `
+          <div class="anim-pop flex flex-col items-center text-center gap-3 bg-black/80 text-white p-5 rounded-2xl border border-rose-400/50 max-w-sm">
+            <div class="text-3xl">😤💔</div>
+            <div class="text-base font-black">뒷손님 항의로 가게 평판이 0점이 되었어요!</div>
+            <div class="text-xs text-slate-300">가게 상점에서 장식과 터보 믹서기를 업그레이드하면 손님들이 훨씬 잘 기다려 줘요!</div>
+          </div>
+        `;
+        actionRow.innerHTML = `
+          <button onclick="restartGame()" class="w-full py-2.5 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-black shadow">
+            🔄 처음부터 다시 도전하기!
+          </button>
+        `;
+      }
+    }
+
+    render();
+  </script>
+</body>
+</html>
