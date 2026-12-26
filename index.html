@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>🍹 지우의 AR 포켓몬 주스 가게 v3 (3D 워킹 AR)</title>
+  <title>🍹 지우의 AR 포켓몬 주스 가게 v4</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
   <style>
@@ -80,31 +80,34 @@
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 select-none">
   <div class="max-w-4xl mx-auto p-2.5 sm:p-4 space-y-2.5">
-    <!-- Compact Top Tycoon HUD Header -->
+    <!-- Compact Top Tycoon HUD Header (Level & Revenue Progression — No Cluttery Shop!) -->
     <header class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] shadow-sm">
       <div class="flex items-center gap-1.5 min-w-0">
         <a id="hubBackBtn" href="https://js-study626.github.io/ian-game-center/" class="text-xs font-bold px-2 py-1 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition whitespace-nowrap shrink-0">
           🏠 센터
         </a>
         <span class="text-sm sm:text-base font-black tracking-tight truncate">🍹 AR 포켓몬 주스 가게</span>
-        <span id="dexChip" class="text-xs font-bold px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] tabular-nums whitespace-nowrap shrink-0">도감 0/4</span>
+        <span id="levelChip" class="text-xs font-black px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 whitespace-nowrap shrink-0">Lv.1</span>
       </div>
 
       <div class="flex items-center gap-1.5 flex-wrap">
-        <div class="flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500/15 border border-amber-500/35 text-xs font-black tabular-nums whitespace-nowrap shrink-0">
-          <span>💰</span><span id="coinText">0원</span>
+        <!-- Money & Next Level Progress Bar -->
+        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/35 text-xs font-black tabular-nums whitespace-nowrap shrink-0">
+          <span>💰</span>
+          <span id="coinText">0 / 300원</span>
+          <div class="w-10 h-2 rounded-full bg-black/30 overflow-hidden">
+            <div id="lvBar" class="h-full bg-amber-400 transition-all duration-300" style="width:0%"></div>
+          </div>
         </div>
+        <!-- Reputation -->
         <div class="flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-xs font-black tabular-nums whitespace-nowrap shrink-0">
           <span>⭐</span><span id="repText">100</span>
-          <div class="w-8 sm:w-10 h-2 rounded-full bg-black/25 overflow-hidden">
+          <div class="w-8 h-2 rounded-full bg-black/25 overflow-hidden">
             <div id="repBar" class="h-full bg-emerald-500 transition-all duration-300" style="width:100%"></div>
           </div>
         </div>
         <button onclick="openMenuModal()" class="text-xs font-bold px-2 py-1 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] whitespace-nowrap shrink-0">
-          📋 메뉴
-        </button>
-        <button onclick="openShop()" class="text-xs font-bold px-2 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] shadow-sm whitespace-nowrap shrink-0">
-          🛍️ 상점
+          📋 도감
         </button>
         <button id="muteBtn" onclick="toggleMute()" title="소리 켜기/끄기" class="text-xs font-bold px-2 py-1 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] whitespace-nowrap shrink-0">
           🔊
@@ -112,7 +115,7 @@
       </div>
     </header>
 
-    <!-- Camera & Equipment Bar -->
+    <!-- Camera & Unlocked Perks Strip -->
     <div class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-[var(--card)] border border-[var(--border)]">
       <div class="flex flex-wrap items-center gap-1.5">
         <button id="camBtn" onclick="toggleCamera()" class="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-sky-600 text-white hover:bg-sky-500 transition shadow-sm whitespace-nowrap shrink-0">
@@ -127,15 +130,14 @@
         </label>
       </div>
 
-      <div class="flex items-center gap-1.5 text-xs">
-        <span id="cupBadge" class="px-2 py-1 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold whitespace-nowrap">🥤 기본 컵</span>
-        <span id="decoCountBadge" class="px-2 py-1 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold whitespace-nowrap">🎀 장식 0개</span>
+      <div id="perkBadges" class="flex flex-wrap items-center gap-1 text-xs">
+        <span class="px-2 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--muted-foreground)] font-semibold whitespace-nowrap">🏆 레벨업으로 능력 해금!</span>
       </div>
     </div>
 
     <!-- Main Full-Size AR + 3D World Viewport -->
-    <main id="arStage" class="relative w-full h-[470px] sm:h-[520px] rounded-2xl overflow-hidden border-2 border-[var(--border)] bg-slate-900 shadow-lg touch-none">
-      <!-- Fallback Scenic Outdoor Meadow + Sky Background (when camera is off) -->
+    <main id="arStage" class="relative w-full h-[475px] sm:h-[525px] rounded-2xl overflow-hidden border-2 border-[var(--border)] bg-slate-900 shadow-lg touch-none">
+      <!-- Fallback Scenic Meadow Background (hidden when real camera is ON) -->
       <div id="fallbackBg" class="absolute inset-0 pointer-events-none" style="background: linear-gradient(180deg, #1d4ed8 0%, #38bdf8 40%, #bae6fd 52%, #4ade80 53%, #15803d 100%);">
         <svg viewBox="0 0 800 500" preserveAspectRatio="none" class="w-full h-full opacity-90">
           <circle cx="660" cy="76" r="36" fill="#fef08a" opacity="0.9"/>
@@ -152,21 +154,15 @@
       <!-- Custom House Photo -->
       <img id="housePhoto" alt="우리 집 배경" class="hidden absolute inset-0 w-full h-full object-cover pointer-events-none" />
 
-      <!-- Three.js Transparent 3D World Canvas (Active in Phase 2: 3rd-person Walking Ash + Pikachu + 3D Fruits!) -->
+      <!-- Three.js Transparent 3D World Canvas -->
       <canvas id="ar3dCanvas" class="hidden absolute inset-0 w-full h-full z-15"></canvas>
 
-      <!-- Top Store Awning Decoration -->
+      <!-- Unlocked Rainbow Awning Decoration (Level-Up Perk!) -->
       <div id="topGarlandLayer" class="hidden absolute top-0 inset-x-0 z-30 flex items-center justify-center py-0.5 bg-gradient-to-r from-amber-500/85 via-pink-500/85 to-sky-500/85 text-white text-xs font-black tracking-widest shadow pointer-events-none">
-        🎊 🌈 ✨ 지우의 포켓몬 주스 가게 ✨ 🌈 🎊
+        🎊 🌈 ✨ 황금 주스 바 업그레이드 ✨ 🌈 🎊
       </div>
 
-      <!-- Side Counter Decorations -->
-      <div id="sideDecoLayer" class="hidden absolute bottom-12 inset-x-3 z-20 flex items-end justify-between pointer-events-none text-2xl drop-shadow-md">
-        <span>🪴🎈</span>
-        <span>⚡🪴</span>
-      </div>
-
-      <!-- AR Viewfinder Reticles -->
+      <!-- AR Viewfinder Corners -->
       <div class="absolute inset-2.5 pointer-events-none z-20">
         <div class="absolute top-0 left-0 w-5 h-5 border-t-2 border-l-2 border-white/75 rounded-tl-md"></div>
         <div class="absolute top-0 right-0 w-5 h-5 border-t-2 border-r-2 border-white/75 rounded-tr-md"></div>
@@ -174,7 +170,7 @@
         <div class="absolute bottom-0 right-0 w-5 h-5 border-b-2 border-r-2 border-white/75 rounded-br-md"></div>
       </div>
 
-      <!-- Top HUD Overlay (Clean two-column row, zero collision at 390px) -->
+      <!-- Top HUD Overlay -->
       <div id="stageTopHud" class="absolute top-3 left-3 right-3 flex items-start justify-between gap-2 z-30 pointer-events-none">
         <div class="flex flex-col gap-1 min-w-0 max-w-[54%]">
           <span id="phasePill" class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-black/70 text-white backdrop-blur-sm w-fit max-w-full truncate">
@@ -185,17 +181,14 @@
           </span>
         </div>
 
-        <!-- Waiting Customer Patience Panel -->
-        <div id="waitPanel" class="hidden pointer-events-auto flex items-center gap-1.5 px-2 py-1 rounded-xl bg-black/75 text-white backdrop-blur-md border border-white/20 shadow-md shrink-0">
-          <img id="waitPokeImg" src="" alt="대기 손님" class="w-8 h-8 object-contain shrink-0" />
-          <div class="w-[92px] sm:w-[112px]">
-            <div class="flex items-center justify-between text-xs font-bold gap-1">
-              <span id="waitName" class="truncate">꼬부기</span>
-              <span id="waitSec" class="tabular-nums text-amber-300 whitespace-nowrap shrink-0">28초</span>
-            </div>
-            <div class="w-full h-1.5 rounded-full bg-white/20 overflow-hidden mt-1">
-              <div id="waitBar" class="h-full bg-emerald-400 transition-all duration-300" style="width:100%"></div>
-            </div>
+        <!-- Waiting Customer Queue Panel (Scales with Level: 1 -> 2 -> 3 waiting customers!) -->
+        <div id="waitPanel" class="hidden pointer-events-auto flex flex-col gap-1 px-2.5 py-1.5 rounded-xl bg-black/75 text-white backdrop-blur-md border border-white/20 shadow-md shrink-0 min-w-[132px]">
+          <div class="flex items-center justify-between gap-1.5 text-xs font-bold">
+            <div id="waitQueueIcons" class="flex items-center -space-x-1.5"></div>
+            <span id="waitSec" class="tabular-nums text-amber-300 whitespace-nowrap shrink-0">30초</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-white/20 overflow-hidden">
+            <div id="waitBar" class="h-full bg-emerald-400 transition-all duration-300" style="width:100%"></div>
           </div>
         </div>
       </div>
@@ -206,17 +199,33 @@
       <!-- Skill VFX Layer (Phase 3) -->
       <div id="vfxLayer" class="absolute inset-0 z-40 pointer-events-none flex items-center justify-center"></div>
 
-      <!-- Phase 2 Walking Controls Overlay (Left D-Pad + Right Ball Throw + Ordering Customer Side Badge) -->
+      <!-- Phase 2 Walking Controls + Radar + Timing Catch HUD -->
       <div id="walkControls" class="hidden absolute inset-0 z-30 pointer-events-none">
         <!-- Ordering Customer Tucked on the Right Side -->
-        <div class="absolute right-3 top-[80px] flex flex-col items-center bg-black/60 backdrop-blur-sm px-2 py-1.5 rounded-xl border border-amber-400/50 shadow">
-          <img id="sideOrderImg" src="" alt="주문 손님" class="w-11 h-11 object-contain" />
-          <span id="sideOrderLabel" class="text-xs font-bold text-amber-300 whitespace-nowrap">피카츄 대기</span>
+        <div class="absolute right-3 top-[74px] flex flex-col items-center bg-black/65 backdrop-blur-sm px-2 py-1.5 rounded-xl border border-amber-400/50 shadow">
+          <img id="sideOrderImg" src="" alt="주문 손님" class="w-10 h-10 object-contain" />
+          <span id="sideOrderLabel" class="text-xs font-bold text-amber-300 whitespace-nowrap">대기 중</span>
         </div>
 
-        <!-- Proximity Indicator Pill -->
-        <div id="nearPill" class="hidden absolute top-[82px] left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-black shadow-lg animate-bounce whitespace-nowrap">
-          ⭐ 가까이 왔어요! 볼을 던지거나 부딪혀 잡으세요!
+        <!-- AR Hidden-Fruit Radar (Top-Left below phase pills!) -->
+        <div class="absolute left-3 top-[72px] flex flex-col items-center gap-1 bg-black/65 backdrop-blur-md p-1.5 rounded-xl border border-sky-400/45 shadow-lg">
+          <canvas id="radarCanvas" width="76" height="76" class="rounded-full bg-slate-950/90 border border-sky-400/60"></canvas>
+          <span id="radarHint" class="text-xs font-black text-sky-300 whitespace-nowrap">📡 탐색 중</span>
+        </div>
+
+        <!-- Timing Catch Ring Overlay (Appears when Ash walks close to a discovered 3D fruit!) -->
+        <div id="timingCatchBox" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-[65%] flex flex-col items-center pointer-events-none">
+          <div class="relative w-32 h-32 flex items-center justify-center">
+            <!-- Fixed Target Zone Circle (Gold sweet spot!) -->
+            <div id="targetSweetRing" class="absolute rounded-full border-[3px] border-amber-400 bg-amber-400/15 shadow-[0_0_20px_rgba(251,191,36,0.5)]"></div>
+            <!-- Shrinking Timing Ring -->
+            <div id="shrinkingRing" class="absolute rounded-full border-[4px] border-white shadow-[0_0_12px_#ffffff]"></div>
+            <!-- Center Crosshair -->
+            <div class="w-2.5 h-2.5 rounded-full bg-amber-300 shadow"></div>
+          </div>
+          <span id="timingLabel" class="mt-1 px-2.5 py-0.5 rounded-full bg-black/80 text-amber-300 text-xs font-black whitespace-nowrap border border-amber-400/50">
+            🎯 황금 링에 맞춰 볼 던지기!
+          </span>
         </div>
 
         <!-- Bottom-Left Touch D-Pad (Walk Ash!) -->
@@ -232,16 +241,17 @@
           <div></div>
         </div>
 
-        <!-- Bottom-Right Poké/Juice Ball Throw Button -->
+        <!-- Bottom-Right Timing Poké/Juice Ball Throw Button (Custom 3D Pokéball!) -->
         <div class="pointer-events-auto absolute bottom-12 right-3 flex flex-col items-center gap-1">
           <button
-            onclick="throwBallAtNearest()"
-            aria-label="주스 볼 던지기"
-            class="juice-ball w-16 h-16 rounded-full border-[3px] border-slate-900 shadow-[0_8px_22px_rgba(0,0,0,0.65)] flex items-center justify-center active:scale-90 transition cursor-pointer"
+            id="throwBallBtn"
+            onclick="attemptTimingCatch()"
+            aria-label="타이밍 볼 던지기"
+            class="w-16 h-16 rounded-full drop-shadow-[0_8px_16px_rgba(0,0,0,0.65)] flex items-center justify-center active:scale-90 transition cursor-pointer bg-transparent p-0 border-0"
           >
-            <div class="w-5 h-5 rounded-full bg-white border-[3px] border-slate-900"></div>
+            <img src="./assets/pokeball_3d.png" alt="3D 몬스터볼" class="w-16 h-16 object-contain pointer-events-none" />
           </button>
-          <span class="px-2 py-0.5 rounded-full bg-black/75 text-amber-300 text-xs font-black whitespace-nowrap">🔴 볼 던지기!</span>
+          <span id="throwBtnLabel" class="px-2 py-0.5 rounded-full bg-black/75 text-amber-300 text-xs font-black whitespace-nowrap">🎯 타이밍 캐치!</span>
         </div>
       </div>
 
@@ -268,32 +278,30 @@
     </section>
   </div>
 
-  <!-- Shop Modal -->
-  <div id="shopModal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3">
-    <div class="w-full max-w-lg rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-2xl overflow-hidden">
-      <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--border)]">
-        <div class="flex items-center gap-2 min-w-0">
-          <span class="text-sm sm:text-base font-black truncate">🛍️ 주스 가게 상점</span>
-          <span id="shopCoinBadge" class="text-xs font-black px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-500 tabular-nums whitespace-nowrap shrink-0">💰 0원</span>
-        </div>
-        <button onclick="closeShop()" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] whitespace-nowrap shrink-0">닫기 ✕</button>
+  <!-- LEVEL-UP REWARD CHOICE MODAL (Replaces Shop! Spend Milestone Earnings on Level-Up!) -->
+  <div id="levelUpModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="anim-pop w-full max-w-lg rounded-2xl bg-[var(--card)] border-2 border-amber-400 shadow-2xl overflow-hidden">
+      <div class="px-4 py-3.5 bg-gradient-to-r from-amber-500/25 via-pink-500/20 to-sky-500/25 border-b border-[var(--border)] text-center space-y-1">
+        <div id="lvUpTitle" class="text-lg font-black text-amber-400">🎉 LEVEL 2 달성!</div>
+        <div id="lvUpSub" class="text-xs text-[var(--foreground)] font-semibold">모은 수익으로 가게를 업그레이드할 보상을 하나 골라 보세요!</div>
       </div>
-      <div id="shopList" class="p-3.5 space-y-2.5 max-h-[65vh] overflow-y-auto"></div>
-      <div class="px-4 py-2.5 border-t border-[var(--border)] flex items-center justify-between text-xs text-[var(--muted-foreground)]">
-        <span>💾 코인·컵·장식은 자동 저장돼요</span>
-        <button onclick="resetSaveData()" class="text-xs font-semibold text-rose-400 hover:underline whitespace-nowrap shrink-0">처음부터 초기화</button>
-      </div>
+      <div id="lvUpChoices" class="p-4 space-y-2.5"></div>
+      <div id="lvUpDifficultyNote" class="px-4 py-2.5 bg-rose-500/10 border-t border-[var(--border)] text-xs text-rose-300 font-bold text-center"></div>
     </div>
   </div>
 
-  <!-- Menu Board Modal -->
+  <!-- Menu & Pokédex Modal -->
   <div id="menuModal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3">
     <div class="w-full max-w-lg rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-2xl overflow-hidden">
       <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--border)]">
-        <span class="text-sm sm:text-base font-black">📋 지우의 주스 가게 메뉴판 &amp; 도감</span>
+        <span class="text-sm sm:text-base font-black">📋 주스 메뉴판 &amp; 도감</span>
         <button onclick="closeMenuModal()" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] whitespace-nowrap shrink-0">닫기 ✕</button>
       </div>
-      <div id="menuList" class="p-3.5 space-y-2.5 max-h-[70vh] overflow-y-auto"></div>
+      <div id="menuList" class="p-3.5 space-y-2.5 max-h-[65vh] overflow-y-auto"></div>
+      <div class="px-4 py-2.5 border-t border-[var(--border)] flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+        <span>💾 레벨·수익·보상은 자동 저장돼요</span>
+        <button onclick="resetSaveData()" class="text-xs font-semibold text-rose-400 hover:underline whitespace-nowrap shrink-0">처음부터 초기화</button>
+      </div>
     </div>
   </div>
 
@@ -301,12 +309,28 @@
     const SPRITES = {
       ash: "./assets/ash_ar.png",
       pikachu: "./assets/pikachu_ar.png",
+      pikachu_shiny: "./assets/pikachu_shiny.png",
       squirtle: "./assets/squirtle_ar.png",
       eevee: "./assets/eevee_ar.png",
       charmander: "./assets/charmander_ar.png"
     };
 
-    const SAVE_KEY = 'ian_ar_juice_tycoon_v3';
+    const SAVE_KEY = 'ian_ar_juice_tycoon_v4';
+
+    // Level-Up Milestones & Progressive Difficulty
+    const LEVEL_CONFIG = {
+      1: { nextGoal: 300,  fruitCount: 2, waitingCount: 1, waitSec: 34, ringSpeed: 1.15, fruitMoveSpeed: 0.0,  label: '루키 주스 가게' },
+      2: { nextGoal: 750,  fruitCount: 3, waitingCount: 2, waitSec: 32, ringSpeed: 1.55, fruitMoveSpeed: 0.9,  label: '인기 주스 가게' },
+      3: { nextGoal: 1400, fruitCount: 3, waitingCount: 3, waitSec: 30, ringSpeed: 1.95, fruitMoveSpeed: 1.5,  label: '인기 폭발 주스 바' },
+      4: { nextGoal: 2400, fruitCount: 4, waitingCount: 3, waitSec: 28, ringSpeed: 2.35, fruitMoveSpeed: 2.0,  label: '전설의 AR 주스 마스터' }
+    };
+
+    const LEVEL_REWARDS = [
+      { id: 'perk_shoes',  icon: '👟', name: '지우 스피드 운동화',       desc: '지우의 걷기 속도가 35% 빨라져 숨은 과일을 빠르게 찾아요!' },
+      { id: 'perk_cup',    icon: '🏆', name: '황금 컵 & 무지개 가게',     desc: '주스 판매 수익 +80원! 가게 상단 장식 & 손님 인내심 +8초!' },
+      { id: 'perk_master', icon: '🎯', name: '마스터 주스 볼 & 터보 믹서', desc: '타이밍 캐치 황금 존 확대 + 기술 2번만 눌러도 주스 완성!' },
+      { id: 'perk_radar',  icon: '📡', name: '슈퍼 AR 레이더 & 친절 배지', desc: '숨은 과일이 더 멀리서도 발견되고, 항의 감점이 절반으로 줄어요!' }
+    ];
 
     function hasBatchim(word) {
       if (!word) return false;
@@ -342,14 +366,15 @@
     }
 
     const INGREDIENTS = {
-      mango:      { id: 'mango',      name: '태양 망고',    emoji: '🥭' },
-      ice:        { id: 'ice',        name: '반짝 얼음',    emoji: '🧊' },
-      strawberry: { id: 'strawberry', name: '눈꽃 딸기',    emoji: '🍓' },
-      blueberry:  { id: 'blueberry',  name: '빗방울 베리',  emoji: '🫐' },
-      lemon:      { id: 'lemon',      name: '짜릿 레몬',    emoji: '🍋' },
-      honey:      { id: 'honey',      name: '달콤 꿀시럽',  emoji: '🍯' },
-      peach:      { id: 'peach',      name: '복숭아',      emoji: '🍑' },
-      banana:     { id: 'banana',     name: '바나나',      emoji: '🍌' }
+      mango:      { id: 'mango',      name: '태양 망고',    emoji: '🥭', img: './assets/fruit_mango.png' },
+      strawberry: { id: 'strawberry', name: '눈꽃 딸기',    emoji: '🍓', img: './assets/fruit_strawberry.png' },
+      grape:      { id: 'grape',      name: '보라 포도',    emoji: '🍇', img: './assets/fruit_grape.png' },
+      lemon:      { id: 'lemon',      name: '짜릿 레몬',    emoji: '🍋', img: './assets/fruit_lemon.png' },
+      watermelon: { id: 'watermelon', name: '시원 수박',    emoji: '🍉', img: './assets/fruit_watermelon.png' },
+      apple:      { id: 'apple',      name: '반짝 사과',    emoji: '🍎', img: './assets/fruit_apple.png' },
+      orange:     { id: 'orange',     name: '상큼 오렌지',  emoji: '🍊', img: './assets/fruit_orange.png' },
+      banana:     { id: 'banana',     name: '달콤 바나나',  emoji: '🍌', img: './assets/fruit_banana.png' },
+      cherry:     { id: 'cherry',     name: '새콤 체리',    emoji: '🍒', img: './assets/fruit_cherry.png' }
     };
     const ALL_ING_IDS = Object.keys(INGREDIENTS);
 
@@ -357,81 +382,99 @@
       {
         id: 'pikachu',
         name: '피카츄',
-        recipeName: '100만볼트 망고 얼음 주스',
-        storyLine: '피카피카! 오늘 모험하느라 전기가 다 떨어졌어… 상큼한 100만볼트 망고 얼음 주스 한 잔 주세요!',
-        needs: ['mango', 'ice'],
-        basePrice: 150,
+        recipeName: '100만볼트 망고 오렌지 주스',
+        storyLine: '피카피카! 오늘 모험하느라 전기가 다 떨어졌어… 상큼한 100만볼트 망고 오렌지 주스 한 잔 주세요!',
+        baseNeeds: ['mango', 'orange', 'lemon', 'banana'],
+        basePrice: 160,
+        juiceImg: './assets/juice_yellow.png',
         juiceColor: '#fbbf24',
-        juiceAccent: '#38bdf8'
+        juiceAccent: '#fb923c'
       },
       {
         id: 'squirtle',
         name: '꼬부기',
-        recipeName: '물대포 블루베리 쿨러',
-        storyLine: '꼬북꼬북! 수영 연습하고 왔더니 목이 너무 말라요! 시원한 물대포 블루베리 쿨러 주세요!',
-        needs: ['blueberry', 'ice'],
-        basePrice: 170,
-        juiceColor: '#38bdf8',
-        juiceAccent: '#6366f1'
+        recipeName: '물대포 포도 베리 쿨러',
+        storyLine: '꼬북꼬북! 수영 연습하고 왔더니 목이 너무 말라요! 시원한 물대포 포도 베리 쿨러 주세요!',
+        baseNeeds: ['grape', 'watermelon', 'apple', 'lemon'],
+        basePrice: 180,
+        juiceImg: './assets/juice_purple.png',
+        juiceColor: '#a855f7',
+        juiceAccent: '#ec4899'
       },
       {
         id: 'eevee',
         name: '이브이',
-        recipeName: '눈꽃 딸기 꿀 스무디',
-        storyLine: '이브이~! 달콤하고 부드러운 주스가 먹고 싶어요! 눈꽃 딸기 꿀 스무디 한 잔 부탁해요!',
-        needs: ['strawberry', 'honey'],
-        basePrice: 190,
-        juiceColor: '#f472b6',
-        juiceAccent: '#fbbf24'
+        recipeName: '눈꽃 딸기 체리 스무디',
+        storyLine: '이브이~! 달콤하고 부드러운 주스가 먹고 싶어요! 눈꽃 딸기 체리 스무디 한 잔 부탁해요!',
+        baseNeeds: ['strawberry', 'cherry', 'banana', 'apple'],
+        basePrice: 200,
+        juiceImg: './assets/juice_red.png',
+        juiceColor: '#f43f5e',
+        juiceAccent: '#fb7185'
       },
       {
         id: 'charmander',
         name: '파이리',
-        recipeName: '불꽃 레몬 망고 에이드',
-        storyLine: '파이파이! 꼬리 불꽃이 활활 타오르게 짜릿한 불꽃 레몬 망고 에이드 한 잔 주세요!',
-        needs: ['lemon', 'mango'],
-        basePrice: 200,
-        juiceColor: '#fb923c',
-        juiceAccent: '#facc15'
+        recipeName: '불꽃 수박 망고 에이드',
+        storyLine: '파이파이! 꼬리 불꽃이 활활 타오르게 짜릿한 불꽃 수박 망고 에이드 한 잔 주세요!',
+        baseNeeds: ['watermelon', 'mango', 'orange', 'strawberry'],
+        basePrice: 220,
+        juiceImg: './assets/juice_red.png',
+        juiceColor: '#ef4444',
+        juiceAccent: '#f59e0b'
+      },
+      {
+        id: 'pikachu_shiny',
+        name: '✨ 이로치 피카츄',
+        recipeName: '전설의 황금 무지개 주스',
+        storyLine: '반짝반짝 피카! 나는 특별한 황금 이로치 피카츄야! 최고의 무지개 주스를 만들어 주면 2배 코인을 줄게!',
+        baseNeeds: ['mango', 'strawberry', 'grape', 'lemon'],
+        basePrice: 360,
+        juiceImg: './assets/juice_yellow.png',
+        juiceColor: '#facc15',
+        juiceAccent: '#f43f5e'
       }
     ];
 
-    const SHOP_ITEMS = [
-      { id: 'cup_crystal',  type: 'cup',  name: '💎 크리스탈 유리컵',    desc: '주스 판매 가격 +60원! 컵이 영롱하게 반짝여요.', price: 150 },
-      { id: 'cup_gold',     type: 'cup',  name: '🏆 황금 포켓볼 컵',     desc: '주스 판매 가격 +140원! 전설의 황금빛 컵!', price: 320 },
-      { id: 'deco_garland', type: 'deco', name: '🎊 무지개 가게 가랜드', desc: 'AR 가게 상단 무지개 장식 + 대기 시간 +8초!', price: 120 },
-      { id: 'deco_plant',   type: 'deco', name: '🪴 포켓몬 화분 & 풍선', desc: '카운터 양옆 장식 + 항의 감점 절반으로 감소!', price: 200 },
-      { id: 'tool_turbo',   type: 'tool', name: '⚡ 터보 믹서기',       desc: '포켓몬 기술 2번만 눌러도 주스 초고속 완성!', price: 240 }
-    ];
-
     const state = {
-      phase: 'title', // 'title' | 'story_welcome' | 'story_order' | 'explore' | 'blend' | 'done' | 'gameover'
+      phase: 'title',
       customerIndex: 0,
       orderLocked: false,
+      currentNeeds: ['mango', 'orange'],
       collected: [],
       blendSteps: 0,
       lastSkillText: '',
+      level: 1,
       coins: 0,
       reputation: 100,
       completedDex: new Set(),
-      owned: new Set(),
-      equippedCup: 'basic',
+      perks: new Set(),
       muted: false,
       cameraActive: false,
       cameraStream: null,
       facingMode: 'environment',
       housePhotoUrl: null,
-      waitMaxSec: 32,
-      waitRemaining: 32,
+      waitMaxSec: 34,
+      waitRemaining: 34,
       complainTicks: 0,
-      bannerOverride: null
+      bannerOverride: null,
+      pendingLevelUp: false
     };
 
     let waitInterval = null;
     let bannerTimer = null;
 
+    function getLevelCfg() {
+      return LEVEL_CONFIG[Math.min(4, state.level)] || LEVEL_CONFIG[4];
+    }
+
+    function computeOrderNeeds(cust) {
+      const count = getLevelCfg().fruitCount;
+      return cust.baseNeeds.slice(0, count);
+    }
+
     // =========================================================================
-    // THREE.JS 3RD-PERSON BACK-VIEW WALKING ASH + PIKACHU + 3D FRUITS AR ENGINE
+    // THREE.JS 3RD-PERSON BACK-VIEW WALKING ASH + HIDDEN FRUIT RADAR + TIMING CATCH
     // =========================================================================
     const keys = { up: false, down: false, left: false, right: false };
     const world3d = {
@@ -446,31 +489,28 @@
       pikaParts: {},
       fruits: [],
       balls: [],
-      sparkles: [],
-      raycaster: null,
       clock: null,
       walkTime: 0,
-      ashPos: { x: 0, z: 4.5, yaw: Math.PI }, // Facing forward (-Z) away from camera!
-      pikaPos: { x: 1.35, z: 5.1 },
-      nearestFruit: null
+      ashPos: { x: 0, z: 0, yaw: Math.PI },
+      pikaPos: { x: 1.25, z: 0.6 },
+      lockedTarget: null,
+      ringPhase: 0 // 0..1 shrinking cycle for timing catch!
     };
 
     function build3DAsh() {
       const group = new THREE.Group();
-
       const skinMat = new THREE.MeshStandardMaterial({ color: 0xf6c9a0, roughness: 0.65 });
       const hairMat = new THREE.MeshStandardMaterial({ color: 0x1e1b18, roughness: 0.7 });
       const capRedMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.55 });
       const capWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 });
       const blackMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.65 });
-      const vestMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.55 }); // Iconic red/blue jacket style
+      const vestMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.55 });
       const shirtMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 });
       const jeansMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.75 });
       const shoeMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.5 });
       const bagYellowMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.45 });
       const bagDarkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
 
-      // Soft ground contact shadow
       const shadow = new THREE.Mesh(
         new THREE.CircleGeometry(0.65, 24),
         new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 })
@@ -479,7 +519,6 @@
       shadow.position.y = 0.02;
       group.add(shadow);
 
-      // Legs (pivoted at hip y = 0.9)
       function makeLeg(xOff) {
         const legPivot = new THREE.Group();
         legPivot.position.set(xOff, 0.88, 0);
@@ -498,7 +537,6 @@
       const rightLeg = makeLeg(0.18);
       group.add(leftLeg, rightLeg);
 
-      // Body / Torso (starts at y = 0.9 to 1.62)
       const bodyGroup = new THREE.Group();
       bodyGroup.position.y = 1.26;
       const torso = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.72, 0.36), vestMat);
@@ -507,8 +545,7 @@
       shirtInner.position.z = 0.01;
       bodyGroup.add(shirtInner);
 
-      // Iconic Yellow Backpack on Ash's back (-Z in local space -> wait: Ash faces +Z locally, rotated Math.PI so back faces camera!)
-      // Local forward = +Z, Local back = -Z
+      // Yellow Adventure Backpack on back (-Z)
       const bagGroup = new THREE.Group();
       bagGroup.position.set(0, 0.02, -0.28);
       const bagMain = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.62, 0.28), bagYellowMat);
@@ -519,14 +556,12 @@
       const bagStripe = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.06, 0.04), bagDarkMat);
       bagStripe.position.set(0, -0.14, -0.14);
       bagGroup.add(bagStripe);
-      // Side pockets
       const pocketL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.28, 0.2), bagYellowMat);
       pocketL.position.set(-0.34, -0.1, 0);
       const pocketR = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.28, 0.2), bagYellowMat);
       pocketR.position.set(0.34, -0.1, 0);
       const pocketStripeR = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.06, 0.21), capRedMat);
       pocketStripeR.position.set(0.34, -0.08, 0);
-      // Shoulder straps
       const strapL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.56, 0.44), bagYellowMat);
       strapL.position.set(-0.22, 0.08, 0.22);
       const strapR = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.56, 0.44), bagYellowMat);
@@ -534,7 +569,6 @@
       bagGroup.add(pocketL, pocketR, pocketStripeR, strapL, strapR);
       bodyGroup.add(bagGroup);
 
-      // Arms
       function makeArm(xOff) {
         const armPivot = new THREE.Group();
         armPivot.position.set(xOff, 0.28, 0);
@@ -556,25 +590,20 @@
       const rightArm = makeArm(0.44);
       bodyGroup.add(leftArm, rightArm);
 
-      // Head & Iconic Red Cap (with back adjuster strap!)
       const headGroup = new THREE.Group();
       headGroup.position.y = 0.64;
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 18), skinMat);
       headGroup.add(head);
-
-      // Dark spiky hair tufts under cap back & sides
       const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.33, 16, 16), hairMat);
       hairBack.position.set(0, 0.02, -0.05);
       headGroup.add(hairBack);
-      [-0.24, -0.12, 0, 0.12, 0.24].forEach((hx, i) => {
+      [-0.24, -0.12, 0, 0.12, 0.24].forEach((hx) => {
         const spike = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.24, 6), hairMat);
         spike.position.set(hx, -0.08, -0.26);
         spike.rotation.x = -0.8;
         spike.rotation.z = hx * 1.4;
         headGroup.add(spike);
       });
-
-      // Red Cap Crown + White Front + Red Visor + Back Adjuster Slot
       const capDome = new THREE.Mesh(new THREE.SphereGeometry(0.35, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.56), capRedMat);
       capDome.position.y = 0.06;
       headGroup.add(capDome);
@@ -590,7 +619,6 @@
 
       bodyGroup.add(headGroup);
       group.add(bodyGroup);
-
       world3d.ashParts = { leftLeg, rightLeg, leftArm, rightArm, bodyGroup, headGroup };
       return group;
     }
@@ -615,19 +643,15 @@
       torso.scale.set(0.95, 1.15, 0.88);
       torso.position.y = 0.42;
       body.add(torso);
-
-      // Brown back stripes
       const stripe1 = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.07, 0.12), brown);
       stripe1.position.set(0, 0.5, -0.26);
       const stripe2 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.07, 0.12), brown);
       stripe2.position.set(0, 0.34, -0.26);
       body.add(stripe1, stripe2);
-
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), yellow);
       head.position.y = 0.86;
       body.add(head);
 
-      // Ears
       function makeEar(dir) {
         const ear = new THREE.Group();
         ear.position.set(dir * 0.16, 1.08, 0);
@@ -640,15 +664,12 @@
         return ear;
       }
       body.add(makeEar(-1), makeEar(1));
-
-      // Cheeks
       const cheekL = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), red);
       cheekL.position.set(-0.2, 0.8, 0.2);
       const cheekR = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), red);
       cheekR.position.set(0.2, 0.8, 0.2);
       body.add(cheekL, cheekR);
 
-      // Lightning Tail
       const tail = new THREE.Group();
       tail.position.set(0, 0.34, -0.32);
       const t1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.24, 0.06), brown);
@@ -665,76 +686,30 @@
       return g;
     }
 
+    const textureLoader = typeof THREE !== 'undefined' ? new THREE.TextureLoader() : null;
+    const fruitTextures = {};
+
+    function getFruitTexture(ingId) {
+      if (!textureLoader) return null;
+      if (!fruitTextures[ingId]) {
+        const tex = textureLoader.load(INGREDIENTS[ingId].img);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        fruitTextures[ingId] = tex;
+      }
+      return fruitTextures[ingId];
+    }
+
     function build3DFruitMesh(ingId, isNeeded) {
       const root = new THREE.Group();
-      const obj = new THREE.Group();
-      const leafMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.4 });
-
-      if (ingId === 'mango') {
-        const m = new THREE.Mesh(new THREE.SphereGeometry(0.42, 20, 20), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.25, metalness: 0.08 }));
-        m.scale.set(0.85, 1.2, 0.85);
-        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), leafMat);
-        leaf.scale.set(1.4, 0.4, 0.7);
-        leaf.position.set(0.18, 0.48, 0);
-        leaf.rotation.z = 0.4;
-        obj.add(m, leaf);
-      } else if (ingId === 'ice') {
-        const cube = new THREE.Mesh(
-          new THREE.BoxGeometry(0.72, 0.72, 0.72),
-          new THREE.MeshPhysicalMaterial({ color: 0x7dd3fc, roughness: 0.08, metalness: 0.1, transmission: 0.45, transparent: true, opacity: 0.88 })
-        );
-        cube.rotation.set(0.35, 0.5, 0.2);
-        const core = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.65 }));
-        core.rotation.copy(cube.rotation);
-        obj.add(cube, core);
-      } else if (ingId === 'strawberry') {
-        const berry = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.82, 18), new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3 }));
-        berry.rotation.x = Math.PI;
-        const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.1, 0.14, 8), leafMat);
-        crown.position.y = 0.42;
-        obj.add(berry, crown);
-      } else if (ingId === 'blueberry') {
-        const bMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.22, metalness: 0.12 });
-        [[-0.22, -0.1, 0], [0.22, -0.1, 0.08], [0, 0.2, -0.06]].forEach(([x, y, z]) => {
-          const b = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), bMat);
-          b.position.set(x, y, z);
-          obj.add(b);
-        });
-        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), leafMat);
-        leaf.scale.set(1.5, 0.35, 0.7);
-        leaf.position.set(0.15, 0.42, 0);
-        obj.add(leaf);
-      } else if (ingId === 'lemon') {
-        const lem = new THREE.Mesh(new THREE.SphereGeometry(0.4, 18, 18), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3 }));
-        lem.scale.set(1.3, 0.88, 0.88);
-        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 10), leafMat);
-        leaf.scale.set(1.4, 0.35, 0.7);
-        leaf.position.set(0.24, 0.36, 0);
-        obj.add(lem, leaf);
-      } else if (ingId === 'honey') {
-        const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.68, 18), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.2, metalness: 0.1 }));
-        const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.16, 16), new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.6 }));
-        lid.position.y = 0.4;
-        obj.add(jar, lid);
-      } else if (ingId === 'peach') {
-        const p = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 18), new THREE.MeshStandardMaterial({ color: 0xfb7185, roughness: 0.35 }));
-        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), leafMat);
-        leaf.scale.set(1.4, 0.35, 0.7);
-        leaf.position.set(0.2, 0.42, 0);
-        obj.add(p, leaf);
-      } else {
-        // Banana
-        const ban = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.13, 12, 20, Math.PI * 1.15), new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.35 }));
-        ban.rotation.z = -0.4;
-        obj.add(ban);
-      }
-
-      obj.position.y = 0.95;
+      const tex = getFruitTexture(ingId);
+      const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+      const obj = new THREE.Sprite(spriteMat);
+      obj.scale.set(1.45, 1.45, 1);
+      obj.position.y = 1.05;
       root.add(obj);
 
-      // Ground glowing AR ring (Gold for needed recipe ingredient, Subtle white for bonus/decoy)
       const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.48, 0.68, 28),
+        new THREE.RingGeometry(0.55, 0.78, 28),
         new THREE.MeshBasicMaterial({
           color: isNeeded ? 0xfbbf24 : 0xffffff,
           side: THREE.DoubleSide,
@@ -746,6 +721,8 @@
       ring.position.y = 0.04;
       root.add(ring);
 
+      // Start HIDDEN until Ash walks within discovery radar range!
+      root.visible = false;
       return { root, obj, ring };
     }
 
@@ -762,7 +739,6 @@
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(w, h, false);
 
-      // Studio + Sunlight lighting so Ash, Pikachu & 3D fruits pop cleanly over camera feed
       const hemi = new THREE.HemisphereLight(0xffffff, 0x334155, 1.15);
       scene.add(hemi);
       const dir = new THREE.DirectionalLight(0xfffbeb, 1.35);
@@ -772,16 +748,14 @@
       rim.position.set(-5, 4, -6);
       scene.add(rim);
 
-      // Subtle translucent AR perspective grid floor (lets real camera show right through!)
-      const grid = new THREE.GridHelper(26, 26, 0x38bdf8, 0xffffff);
+      const grid = new THREE.GridHelper(36, 36, 0x38bdf8, 0xffffff);
       grid.material.transparent = true;
-      grid.material.opacity = 0.24;
+      grid.material.opacity = 0.22;
       grid.position.y = 0.01;
       scene.add(grid);
 
       const ash = build3DAsh();
       scene.add(ash);
-
       const pikachu = build3DPikachu();
       scene.add(pikachu);
 
@@ -790,28 +764,8 @@
       world3d.renderer = renderer;
       world3d.ash = ash;
       world3d.pikachu = pikachu;
-      world3d.raycaster = new THREE.Raycaster();
       world3d.clock = new THREE.Clock();
       world3d.initialized = true;
-
-      // Tap directly on any 3D fruit on the canvas to throw a Juice Ball at it!
-      canvas.addEventListener('pointerdown', (e) => {
-        if (state.phase !== 'explore') return;
-        const rect = canvas.getBoundingClientRect();
-        const mouse = new THREE.Vector2(
-          ((e.clientX - rect.left) / rect.width) * 2 - 1,
-          -((e.clientY - rect.top) / rect.height) * 2 + 1
-        );
-        world3d.raycaster.setFromCamera(mouse, world3d.camera);
-        const meshes = world3d.fruits.filter(f => !f.caught).map(f => f.root);
-        const hits = world3d.raycaster.intersectObjects(meshes, true);
-        if (hits.length > 0) {
-          let hitObj = hits[0].object;
-          while (hitObj.parent && !hitObj.userData.fruitUid) hitObj = hitObj.parent;
-          const target = world3d.fruits.find(f => f.uid === hitObj.userData.fruitUid && !f.caught);
-          if (target) throw3DBallAtFruit(target);
-        }
-      });
 
       window.addEventListener('resize', resize3D);
     }
@@ -828,127 +782,122 @@
       }
     }
 
-    function spawn3DFruits() {
+    // Scatter HIDDEN fruits across a wide 3D map so Ash MUST walk around using the radar to discover them!
+    function spawnHidden3DFruits() {
       if (!world3d.initialized) init3DWorld();
-      // Remove existing fruit meshes
       world3d.fruits.forEach(f => world3d.scene.remove(f.root));
       world3d.fruits = [];
+      world3d.lockedTarget = null;
 
-      const cust = currentCustomer();
-      const missingNeeds = cust.needs.filter(id => !state.collected.includes(id));
+      const missingNeeds = state.currentNeeds.filter(id => !state.collected.includes(id));
       const pool = [...missingNeeds];
-      while (pool.length < 6) {
-        const randId = ALL_ING_IDS[Math.floor(Math.random() * ALL_ING_IDS.length)];
-        if (!pool.includes(randId)) pool.push(randId);
-      }
-      for (let i = pool.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [pool[i], pool[j]] = [pool[j], pool[i]];
+      // Add 2-3 hidden decoy fruits around the map too!
+      const decoys = ALL_ING_IDS.filter(id => !state.currentNeeds.includes(id));
+      for (let i = 0; i < 3 && decoys.length > 0; i++) {
+        const pick = decoys.splice(Math.floor(Math.random() * decoys.length), 1)[0];
+        pool.push(pick);
       }
 
-      // Place 3D fruits ahead of Ash at varied realistic AR depths!
-      const spots = [
-        { x: -3.2, z: -1.8 },
-        { x: 0.2,  z: -3.4 },
-        { x: 3.3,  z: -1.5 },
-        { x: -2.2, z: -5.4 },
-        { x: 2.6,  z: -5.2 },
-        { x: 0.0,  z: 0.2 }
-      ];
-
+      // Place each fruit at a distinct angle & distance (7m ~ 13m away from Ash's starting spot 0,0)
+      const angleStep = (Math.PI * 2) / pool.length;
       pool.forEach((ingId, idx) => {
-        const spot = spots[idx];
-        const isNeeded = cust.needs.includes(ingId) && !state.collected.includes(ingId);
+        const angle = idx * angleStep + (Math.random() * 0.55 - 0.27);
+        // First needed fruit slightly closer (~6.5-8m) so kids find one quickly and get hooked!
+        const radius = idx === 0 ? (6.8 + Math.random() * 1.4) : (8.5 + Math.random() * 4.2);
+        const fx = Math.cos(angle) * radius;
+        const fz = Math.sin(angle) * radius;
+        const isNeeded = state.currentNeeds.includes(ingId) && !state.collected.includes(ingId);
         const built = build3DFruitMesh(ingId, isNeeded);
-        const uid = `f_${Date.now()}_${idx}`;
-        built.root.userData.fruitUid = uid;
-        const fx = spot.x + (Math.random() * 0.8 - 0.4);
-        const fz = spot.z + (Math.random() * 0.8 - 0.4);
         built.root.position.set(fx, 0, fz);
         world3d.scene.add(built.root);
         world3d.fruits.push({
-          uid,
+          uid: `f_${Date.now()}_${idx}`,
           ingId,
           isNeeded,
+          discovered: false,
           caught: false,
+          baseX: fx,
+          baseZ: fz,
           x: fx,
           z: fz,
-          phase: idx * 0.9,
+          phase: idx * 1.3,
           ...built
         });
       });
 
-      // Reset Ash right at starting point facing into the AR field
-      world3d.ashPos = { x: 0, z: 4.4, yaw: Math.PI };
-      world3d.pikaPos = { x: 1.25, z: 4.9 };
+      world3d.ashPos = { x: 0, z: 0, yaw: Math.PI };
+      world3d.pikaPos = { x: 1.25, z: 0.55 };
     }
 
-    function throw3DBallAtFruit(targetFruit) {
-      if (!targetFruit || targetFruit.caught) return;
-      // Turn Ash toward target fruit!
-      const dx = targetFruit.x - world3d.ashPos.x;
-      const dz = targetFruit.z - world3d.ashPos.z;
+    // Timing-Ring Catch Mechanic! (Exciting Skill-Based Pokémon GO Catch!)
+    function getSweetSpotBounds() {
+      // Returns [min, max] in ringPhase (0..1, where 0 = largest outer ring, 1 = tiny center)
+      // Larger sweet spot if Master Ball perk is unlocked!
+      return state.perks.has('perk_master') ? [0.42, 0.88] : [0.52, 0.84];
+    }
+
+    function attemptTimingCatch() {
+      if (state.phase !== 'explore') return;
+      const target = world3d.lockedTarget;
+      if (!target || target.caught) {
+        playTone(230, 0.12, 'sine');
+        setBanner('🧭 레이더의 황금빛 점을 향해 지우를 걸어가게 해 과일을 먼저 찾으세요!');
+        return;
+      }
+
+      const [minSweet, maxSweet] = getSweetSpotBounds();
+      const inSweetSpot = world3d.ringPhase >= minSweet && world3d.ringPhase <= maxSweet;
+
+      // Turn Ash toward target
+      const dx = target.x - world3d.ashPos.x;
+      const dz = target.z - world3d.ashPos.z;
       world3d.ashPos.yaw = Math.atan2(dx, dz);
 
-      // Build 3D Poké/Juice Ball
-      const ballGroup = new THREE.Group();
-      const topHalf = new THREE.Mesh(
-        new THREE.SphereGeometry(0.24, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2),
-        new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.25 })
-      );
-      const botHalf = new THREE.Mesh(
-        new THREE.SphereGeometry(0.24, 16, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
-        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 })
-      );
-      const band = new THREE.Mesh(
-        new THREE.TorusGeometry(0.235, 0.025, 8, 20),
-        new THREE.MeshBasicMaterial({ color: 0x111827 })
-      );
-      band.rotation.x = Math.PI / 2;
-      ballGroup.add(topHalf, botHalf, band);
+      // Launch 3D Poké/Juice Ball using custom 3D Pokéball texture!
+      const ballTex = textureLoader.load('./assets/pokeball_3d.png');
+      ballTex.colorSpace = THREE.SRGBColorSpace;
+      const ballGroup = new THREE.Sprite(new THREE.SpriteMaterial({ map: ballTex, transparent: true }));
+      ballGroup.scale.set(0.65, 0.65, 1);
       world3d.scene.add(ballGroup);
 
-      playTone(460, 0.14, 'triangle', 760);
+      playTone(inSweetSpot ? 540 : 320, 0.14, 'triangle', inSweetSpot ? 880 : 220);
 
       world3d.balls.push({
         mesh: ballGroup,
         start: new THREE.Vector3(world3d.ashPos.x, 1.35, world3d.ashPos.z),
-        end: new THREE.Vector3(targetFruit.x, 0.95, targetFruit.z),
+        end: new THREE.Vector3(target.x, 1.0, target.z),
         t: 0,
-        target: targetFruit
+        target,
+        success: inSweetSpot
       });
     }
 
-    function throwBallAtNearest() {
-      if (state.phase !== 'explore') return;
-      const active = world3d.fruits.filter(f => !f.caught);
-      if (active.length === 0) return;
-
-      // Prefer nearest needed fruit; otherwise nearest fruit
-      let best = null;
-      let bestScore = Infinity;
-      active.forEach(f => {
-        const dist = Math.hypot(f.x - world3d.ashPos.x, f.z - world3d.ashPos.z);
-        const score = f.isNeeded ? dist : dist + 4.5;
-        if (score < bestScore) {
-          bestScore = score;
-          best = f;
-        }
-      });
-      if (best) throw3DBallAtFruit(best);
-    }
-
-    function onFruitCaught(fruit) {
+    function onBallHit(ball) {
+      const fruit = ball.target;
       if (fruit.caught) return;
+
+      if (!ball.success) {
+        // Missed timing! Fruit playfully hops away 2.8m so player has to chase & re-aim!
+        playTone(210, 0.18, 'sawtooth', 140);
+        const escapeAngle = Math.random() * Math.PI * 2;
+        fruit.baseX = Math.max(-13, Math.min(13, fruit.x + Math.cos(escapeAngle) * 2.8));
+        fruit.baseZ = Math.max(-13, Math.min(13, fruit.z + Math.sin(escapeAngle) * 2.8));
+        fruit.x = fruit.baseX;
+        fruit.z = fruit.baseZ;
+        fruit.root.position.set(fruit.x, 0, fruit.z);
+        setBanner('💨 앗, 타이밍이 빗나갔어요! 과일이 옆으로 톡 도망갔어요! 다시 맞춰 보세요!');
+        return;
+      }
+
+      // SUCCESSFUL TIMING CATCH!
       fruit.caught = true;
       world3d.scene.remove(fruit.root);
+      if (world3d.lockedTarget === fruit) world3d.lockedTarget = null;
 
       const ing = INGREDIENTS[fruit.ingId];
-      const cust = currentCustomer();
-
-      if (!cust.needs.includes(fruit.ingId)) {
-        playTone(260, 0.12, 'sine');
-        setBanner(`${ing.emoji} ${eunNeun(ing.name)} 이번 주문에 없어요! 황금빛 링이 도는 재료를 잡아 보세요!`);
+      if (!state.currentNeeds.includes(fruit.ingId)) {
+        playTone(290, 0.14, 'sine');
+        setBanner(`${ing.emoji} ${eunNeun(ing.name)} 이번 주문 재료가 아니에요! 황금빛 신호를 찾아보세요!`);
         return;
       }
       if (state.collected.includes(fruit.ingId)) {
@@ -957,13 +906,11 @@
       }
 
       state.collected.push(fruit.ingId);
-      playTone(587, 0.14, 'triangle', 940);
-
-      // Refresh recipe checklist immediately
+      playTone(587, 0.14, 'triangle', 980);
       renderRecipeStrip();
 
       if (hasAllIngredients()) {
-        setBanner(`🎉 ${ing.emoji} ${ing.name} 겟! 모든 재료 완성! 주스를 만들러 가요!`, 2400);
+        setBanner(`⭐ PERFECT! ${ing.emoji} ${ing.name} 겟! 모든 재료를 모았어요!`, 2400);
         setTimeout(() => {
           stop3DLoop();
           state.phase = 'blend';
@@ -972,7 +919,111 @@
           render();
         }, 520);
       } else {
-        setBanner(`🔴 ${ing.emoji} ${ing.name} 겟! 지우를 움직여 남은 재료도 찾아요!`);
+        setBanner(`⭐ GREAT! ${ing.emoji} ${ing.name} 겟! 레이더를 보고 다음 숨은 재료를 찾아요!`);
+      }
+    }
+
+    function drawRadar() {
+      const canvas = document.getElementById('radarCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const cx = 38, cy = 38, r = 34;
+      ctx.clearRect(0, 0, 76, 76);
+
+      // Radar rings
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+      ctx.lineWidth = 1;
+      [12, 23, 34].forEach(rad => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      ctx.beginPath();
+      ctx.moveTo(cx, 4); ctx.lineTo(cx, 72);
+      ctx.moveTo(4, cy); ctx.lineTo(72, cy);
+      ctx.stroke();
+
+      // Scale: 16m world radius fits inside 34px radar radius
+      const scale = r / 16;
+      let nearestNeededDist = Infinity;
+
+      world3d.fruits.forEach(f => {
+        if (f.caught) return;
+        const dx = f.x - world3d.ashPos.x;
+        const dz = f.z - world3d.ashPos.z;
+        const dist = Math.hypot(dx, dz);
+        if (f.isNeeded && dist < nearestNeededDist) nearestNeededDist = dist;
+
+        const rx = cx + Math.max(-30, Math.min(30, dx * scale));
+        const ry = cy + Math.max(-30, Math.min(30, dz * scale));
+
+        ctx.beginPath();
+        ctx.arc(rx, ry, f.isNeeded ? 4.2 : 2.6, 0, Math.PI * 2);
+        ctx.fillStyle = f.isNeeded ? (f.discovered ? '#fbbf24' : 'rgba(251,191,36,0.75)') : 'rgba(148,163,184,0.6)';
+        ctx.fill();
+      });
+
+      // Center Ash arrow
+      ctx.beginPath();
+      ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fill();
+
+      const hint = document.getElementById('radarHint');
+      if (hint) {
+        if (world3d.lockedTarget) {
+          hint.textContent = '🎯 조준 완료!';
+          hint.className = 'text-xs font-black text-amber-300 whitespace-nowrap';
+        } else if (nearestNeededDist < Infinity) {
+          hint.textContent = `📡 ${Math.round(nearestNeededDist)}m 거리`;
+          hint.className = 'text-xs font-black text-sky-300 whitespace-nowrap';
+        } else {
+          hint.textContent = '✅ 탐색 끝!';
+        }
+      }
+    }
+
+    function updateTimingRingUI() {
+      const box = document.getElementById('timingCatchBox');
+      const target = world3d.lockedTarget;
+      const throwBtn = document.getElementById('throwBallBtn');
+      const throwLabel = document.getElementById('throwBtnLabel');
+
+      if (!target || target.caught) {
+        box.classList.add('hidden');
+        if (throwBtn) throwBtn.style.opacity = '0.55';
+        if (throwLabel) throwLabel.textContent = '🧭 가까이 가세요';
+        return;
+      }
+
+      box.classList.remove('hidden');
+      if (throwBtn) throwBtn.style.opacity = '1';
+
+      const [minSweet, maxSweet] = getSweetSpotBounds();
+      const inSweet = world3d.ringPhase >= minSweet && world3d.ringPhase <= maxSweet;
+
+      // Outer diameter 124px shrinking to 22px
+      const curSize = Math.round(124 - world3d.ringPhase * 102);
+      const sweetOuter = Math.round(124 - minSweet * 102);
+
+      const sweetEl = document.getElementById('targetSweetRing');
+      sweetEl.style.width = `${sweetOuter}px`;
+      sweetEl.style.height = `${sweetOuter}px`;
+
+      const shrinkEl = document.getElementById('shrinkingRing');
+      shrinkEl.style.width = `${curSize}px`;
+      shrinkEl.style.height = `${curSize}px`;
+      shrinkEl.style.borderColor = inSweet ? '#4ade80' : '#ffffff';
+
+      const lbl = document.getElementById('timingLabel');
+      if (inSweet) {
+        lbl.textContent = '⭐ 지금이에요! 볼 던지기!';
+        lbl.className = 'mt-1 px-2.5 py-0.5 rounded-full bg-emerald-500 text-slate-950 text-xs font-black whitespace-nowrap shadow-lg';
+        if (throwLabel) throwLabel.textContent = '⭐ 지금 던져요!';
+      } else {
+        lbl.textContent = '🎯 황금 링에 맞춰 던지기!';
+        lbl.className = 'mt-1 px-2.5 py-0.5 rounded-full bg-black/80 text-amber-300 text-xs font-black whitespace-nowrap border border-amber-400/50';
+        if (throwLabel) throwLabel.textContent = '🎯 타이밍 캐치!';
       }
     }
 
@@ -989,6 +1040,7 @@
     function stop3DLoop() {
       world3d.running = false;
       document.getElementById('ar3dCanvas').classList.add('hidden');
+      document.getElementById('timingCatchBox').classList.add('hidden');
       keys.up = keys.down = keys.left = keys.right = false;
     }
 
@@ -998,8 +1050,9 @@
 
       const dt = Math.min(0.05, world3d.clock.getDelta());
       const now = performance.now() * 0.001;
+      const cfg = getLevelCfg();
 
-      // 1) Move Ash via WASD / Arrow Keys / Mobile D-Pad
+      // 1) Move Ash around wide 3D AR field!
       let mx = 0, mz = 0;
       if (keys.up) mz -= 1;
       if (keys.down) mz += 1;
@@ -1010,21 +1063,18 @@
       if (moving) {
         const len = Math.hypot(mx, mz);
         mx /= len; mz /= len;
-        const speed = 4.6;
-        world3d.ashPos.x = Math.max(-5.5, Math.min(5.5, world3d.ashPos.x + mx * speed * dt));
-        world3d.ashPos.z = Math.max(-6.8, Math.min(6.4, world3d.ashPos.z + mz * speed * dt));
+        const speed = state.perks.has('perk_shoes') ? 6.6 : 4.9;
+        world3d.ashPos.x = Math.max(-14.5, Math.min(14.5, world3d.ashPos.x + mx * speed * dt));
+        world3d.ashPos.z = Math.max(-14.5, Math.min(14.5, world3d.ashPos.z + mz * speed * dt));
 
-        // Smoothly turn Ash in walking direction
         const targetYaw = Math.atan2(mx, mz);
         let diff = targetYaw - world3d.ashPos.yaw;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
         world3d.ashPos.yaw += diff * Math.min(1, dt * 12);
-
-        world3d.walkTime += dt * 11;
+        world3d.walkTime += dt * (state.perks.has('perk_shoes') ? 14 : 11);
       }
 
-      // Apply Ash position & animated walking limbs!
       world3d.ash.position.set(world3d.ashPos.x, 0, world3d.ashPos.z);
       world3d.ash.rotation.y = world3d.ashPos.yaw;
 
@@ -1036,15 +1086,15 @@
       world3d.ashParts.rightArm.rotation.x = swing * 0.85;
       world3d.ashParts.bodyGroup.position.y = 1.26 + bob;
 
-      // 2) Pikachu follows right beside Ash with cheerful hop!
+      // 2) Pikachu follows beside Ash
       const targetPx = world3d.ashPos.x + 1.18;
       const targetPz = world3d.ashPos.z + 0.55;
       const pdx = targetPx - world3d.pikaPos.x;
       const pdz = targetPz - world3d.pikaPos.z;
       const pDist = Math.hypot(pdx, pdz);
       if (pDist > 0.08) {
-        world3d.pikaPos.x += pdx * Math.min(1, dt * 5.5);
-        world3d.pikaPos.z += pdz * Math.min(1, dt * 5.5);
+        world3d.pikaPos.x += pdx * Math.min(1, dt * 5.8);
+        world3d.pikaPos.z += pdz * Math.min(1, dt * 5.8);
         world3d.pikachu.rotation.y = Math.atan2(pdx, pdz);
       } else {
         world3d.pikachu.rotation.y = world3d.ashPos.yaw;
@@ -1053,47 +1103,70 @@
       world3d.pikaParts.body.position.y = pDist > 0.12 ? Math.abs(Math.sin(now * 14)) * 0.24 : Math.abs(Math.sin(now * 3.5)) * 0.05;
       world3d.pikaParts.tail.rotation.y = Math.sin(now * 7) * 0.28;
 
-      // 3) Third-person Over-the-Shoulder Camera smoothly follows behind Ash's back!
-      const camTargetX = world3d.ashPos.x * 0.72;
-      const camTargetZ = world3d.ashPos.z + 3.85;
-      world3d.camera.position.x += (camTargetX - world3d.camera.position.x) * Math.min(1, dt * 6);
-      world3d.camera.position.y = 2.45;
-      world3d.camera.position.z += (camTargetZ - world3d.camera.position.z) * Math.min(1, dt * 6);
-      world3d.camera.lookAt(world3d.ashPos.x * 0.85, 1.25, world3d.ashPos.z - 4.2);
+      // 3) Third-person Over-the-Shoulder Camera behind Ash
+      world3d.camera.position.x += (world3d.ashPos.x - world3d.camera.position.x) * Math.min(1, dt * 6);
+      world3d.camera.position.y = 2.55;
+      world3d.camera.position.z += ((world3d.ashPos.z + 4.0) - world3d.camera.position.z) * Math.min(1, dt * 6);
+      world3d.camera.lookAt(world3d.ashPos.x, 1.25, world3d.ashPos.z - 4.5);
 
-      // 4) Animate spinning 3D fruits & check walking proximity auto-collect!
-      let closestNeededDist = Infinity;
+      // 4) Discovery Radar & Moving Fruits (at Lv.2+, fruits dodge/weave!)
+      const discoverRange = state.perks.has('perk_radar') ? 8.2 : 6.2;
+      const catchRange = 3.9;
+      let nearestLock = null;
+      let nearestDist = Infinity;
+
       world3d.fruits.forEach(f => {
         if (f.caught) return;
-        f.obj.rotation.y = now * 1.6 + f.phase;
-        f.obj.position.y = 0.92 + Math.sin(now * 2.8 + f.phase) * 0.14;
-        f.ring.scale.setScalar(1 + Math.sin(now * 4 + f.phase) * 0.08);
+
+        // Higher-level fruits gently weave around so catching gets more dynamic!
+        if (cfg.fruitMoveSpeed > 0) {
+          f.x = f.baseX + Math.sin(now * cfg.fruitMoveSpeed + f.phase) * 1.1;
+          f.z = f.baseZ + Math.cos(now * cfg.fruitMoveSpeed * 0.8 + f.phase) * 1.1;
+          f.root.position.set(f.x, 0, f.z);
+        }
 
         const dist = Math.hypot(f.x - world3d.ashPos.x, f.z - world3d.ashPos.z);
-        if (f.isNeeded && dist < closestNeededDist) closestNeededDist = dist;
+        if (!f.discovered && dist <= discoverRange) {
+          f.discovered = true;
+          f.root.visible = true;
+          playTone(720, 0.1, 'sine', 960);
+          if (f.isNeeded) setBanner(`✨ 숨어 있던 ${INGREDIENTS[f.ingId].emoji} 발견! 가까이 가서 타이밍에 맞춰 잡아요!`);
+        }
 
-        // Walk right up to a fruit to pick it up directly!
-        if (dist < 1.15) {
-          onFruitCaught(f);
+        if (f.discovered) {
+          f.obj.position.y = 1.05 + Math.sin(now * 3 + f.phase) * 0.16;
+          const pulse = 1.42 + Math.sin(now * 3.2 + f.phase) * 0.08;
+          f.obj.scale.set(pulse, pulse, 1);
+          f.ring.scale.setScalar(1 + Math.sin(now * 4 + f.phase) * 0.08);
+
+          if (dist <= catchRange && dist < nearestDist) {
+            nearestDist = dist;
+            nearestLock = f;
+          }
         }
       });
 
-      const nearPill = document.getElementById('nearPill');
-      if (nearPill) {
-        nearPill.classList.toggle('hidden', !(closestNeededDist < 2.6));
+      world3d.lockedTarget = nearestLock;
+      if (nearestLock) {
+        world3d.ringPhase = (world3d.ringPhase + dt * cfg.ringSpeed * 0.55) % 1;
+      } else {
+        world3d.ringPhase = 0;
       }
 
-      // 5) Animate flying 3D Poké/Juice Balls!
+      drawRadar();
+      updateTimingRingUI();
+
+      // 5) Animate flying 3D Poké/Juice Balls
       for (let i = world3d.balls.length - 1; i >= 0; i--) {
         const b = world3d.balls[i];
-        b.t += dt * 2.5;
+        b.t += dt * 2.6;
         if (b.t >= 1) {
           world3d.scene.remove(b.mesh);
           world3d.balls.splice(i, 1);
-          onFruitCaught(b.target);
+          onBallHit(b);
         } else {
           b.mesh.position.lerpVectors(b.start, b.end, b.t);
-          b.mesh.position.y += Math.sin(b.t * Math.PI) * 1.45; // Smooth arc throw!
+          b.mesh.position.y += Math.sin(b.t * Math.PI) * 1.5;
           b.mesh.rotation.x += dt * 14;
           b.mesh.rotation.z += dt * 8;
         }
@@ -1102,7 +1175,6 @@
       world3d.renderer.render(world3d.scene, world3d.camera);
     }
 
-    // Bind Keyboard (WASD + Arrows + Space) & Touch D-Pad Controls
     function bindWalkControls() {
       window.addEventListener('keydown', (e) => {
         if (state.phase !== 'explore') return;
@@ -1110,7 +1182,7 @@
         if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') { keys.down = true; e.preventDefault(); }
         if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { keys.left = true; e.preventDefault(); }
         if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { keys.right = true; e.preventDefault(); }
-        if (e.key === ' ') { throwBallAtNearest(); e.preventDefault(); }
+        if (e.key === ' ') { attemptTimingCatch(); e.preventDefault(); }
       });
       window.addEventListener('keyup', (e) => {
         if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.up = false;
@@ -1118,7 +1190,6 @@
         if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
         if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
       });
-
       document.querySelectorAll('.dpad-btn').forEach(btn => {
         const dir = btn.dataset.dir;
         const setOn = (e) => { e.preventDefault(); keys[dir] = true; };
@@ -1131,29 +1202,29 @@
     }
 
     // =========================================================================
-    // GAME STATE, STORY, TYCOON TIMER & SHOP LOGIC
+    // SAVE, LEVEL-UP REWARDS, STORY, QUEUE & JUICING LOGIC
     // =========================================================================
     function loadSave() {
       try {
         const raw = localStorage.getItem(SAVE_KEY);
         if (!raw) return;
         const data = JSON.parse(raw);
+        if (typeof data.level === 'number') state.level = Math.max(1, data.level);
         if (typeof data.coins === 'number') state.coins = data.coins;
         if (typeof data.reputation === 'number') state.reputation = Math.max(10, Math.min(100, data.reputation));
         if (Array.isArray(data.completedDex)) state.completedDex = new Set(data.completedDex);
-        if (Array.isArray(data.owned)) state.owned = new Set(data.owned);
-        if (typeof data.equippedCup === 'string') state.equippedCup = data.equippedCup;
+        if (Array.isArray(data.perks)) state.perks = new Set(data.perks);
         if (typeof data.muted === 'boolean') state.muted = data.muted;
       } catch (e) {}
     }
     function writeSave() {
       try {
         localStorage.setItem(SAVE_KEY, JSON.stringify({
+          level: state.level,
           coins: state.coins,
           reputation: state.reputation,
           completedDex: Array.from(state.completedDex),
-          owned: Array.from(state.owned),
-          equippedCup: state.equippedCup,
+          perks: Array.from(state.perks),
           muted: state.muted
         }));
       } catch (e) {}
@@ -1162,16 +1233,16 @@
       try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
       stopOrderTimer();
       stop3DLoop();
+      state.level = 1;
       state.coins = 0;
       state.reputation = 100;
       state.completedDex = new Set();
-      state.owned = new Set();
-      state.equippedCup = 'basic';
+      state.perks = new Set();
       state.customerIndex = 0;
       state.orderLocked = false;
       state.phase = 'title';
-      closeShop();
-      setBanner('🔄 처음부터 새롭게 영업을 시작해요!');
+      closeMenuModal();
+      setBanner('🔄 Lv.1부터 새롭게 영업을 시작해요!');
       render();
     }
 
@@ -1184,9 +1255,16 @@
     }
 
     function currentCustomer() { return CUSTOMERS[state.customerIndex]; }
-    function waitingCustomer() { return CUSTOMERS[(state.customerIndex + 1) % CUSTOMERS.length]; }
-    function hasAllIngredients() { return currentCustomer().needs.every(id => state.collected.includes(id)); }
-    function requiredBlendHits() { return state.owned.has('tool_turbo') ? 2 : 3; }
+    function getWaitingCustomers() {
+      const n = getLevelCfg().waitingCount;
+      const arr = [];
+      for (let i = 1; i <= n; i++) {
+        arr.push(CUSTOMERS[(state.customerIndex + i) % CUSTOMERS.length]);
+      }
+      return arr;
+    }
+    function hasAllIngredients() { return state.currentNeeds.every(id => state.collected.includes(id)); }
+    function requiredBlendHits() { return state.perks.has('perk_master') ? 2 : 3; }
 
     function setBanner(msg, durationMs = 2800) {
       state.bannerOverride = msg;
@@ -1203,10 +1281,10 @@
     function defaultBannerText() {
       if (state.phase === 'title') return '🍹 실제 카메라를 켜고 지우의 AR 포켓몬 주스 가게를 열어 보세요!';
       if (state.phase === 'story_welcome') return '🔔 딸랑~ 새 손님이 가게 문을 열고 들어왔어요!';
-      if (state.phase === 'story_order') return '📋 손님이 주문한 주스와 필요한 재료를 확인해 보세요!';
-      if (state.phase === 'explore') return '🕹️ 방향키·조이스틱으로 지우를 움직여 3D 재료를 줍거나 볼을 던지세요!';
+      if (state.phase === 'story_order') return '📋 오늘의 주문 메뉴와 필요한 재료를 확인해 보세요!';
+      if (state.phase === 'explore') return '🧭 레이더의 황금빛 신호를 따라 지우를 걸어가게 해 숨은 과일을 찾으세요!';
       if (state.phase === 'blend') return state.lastSkillText || '⚔️ 아이언테일과 ⚡ 100만볼트 버튼으로 주스를 완성해요!';
-      if (state.phase === 'done') return '🎉 주문 완료! 이제 다음 손님을 맞이하거나 상점에 갈 수 있어요!';
+      if (state.phase === 'done') return '🎉 주문 완료! 목표 수익을 모으면 레벨업과 특별 보상이 열려요!';
       return '😅 가게 평판을 회복해서 다시 도전해 봐요!';
     }
 
@@ -1227,7 +1305,7 @@
       const flipBtn = document.getElementById('flipCamBtn');
 
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        setBanner('이 창에서는 카메라 권한이 제한돼 있어요. [🖼️ 집 사진]으로 우리 집을 배경에 띄워 보세요!', 3500);
+        setBanner('이 창에서는 카메라 권한이 제한돼 있어요. [🖼️ 집 사진]으로 우리 집을 띄워 보세요!', 3500);
         return false;
       }
       if (state.cameraStream) state.cameraStream.getTracks().forEach(t => t.stop());
@@ -1299,12 +1377,14 @@
 
     async function beginShopDay(withCamera) {
       if (withCamera && !state.cameraActive) await startCameraStream();
+      state.currentNeeds = computeOrderNeeds(currentCustomer());
       playDoorBell();
       state.phase = 'story_welcome';
       render();
     }
 
     function advanceToOrder() {
+      state.currentNeeds = computeOrderNeeds(currentCustomer());
       playTone(520, 0.12, 'triangle', 700);
       state.phase = 'story_order';
       render();
@@ -1312,8 +1392,9 @@
 
     function startOrderTimer() {
       stopOrderTimer();
-      const extraPatience = state.owned.has('deco_garland') ? 8 : 0;
-      state.waitMaxSec = 32 + extraPatience;
+      const cfg = getLevelCfg();
+      const extraPatience = state.perks.has('perk_cup') ? 8 : 0;
+      state.waitMaxSec = cfg.waitSec + extraPatience;
       state.waitRemaining = state.waitMaxSec;
       state.complainTicks = 0;
 
@@ -1335,16 +1416,18 @@
     }
 
     function triggerCustomerComplaint() {
-      const penalty = state.owned.has('deco_plant') ? 4 : 8;
+      const waiting = getWaitingCustomers();
+      const basePen = 5 + waiting.length * 2; // More waiting customers = bigger complaint penalty!
+      const penalty = state.perks.has('perk_radar') ? Math.ceil(basePen / 2) : basePen;
       state.reputation = Math.max(0, state.reputation - penalty);
       writeSave();
       playTone(190, 0.22, 'sawtooth', 130);
 
-      const waitCust = waitingCustomer();
+      const angryCust = waiting[Math.floor(Math.random() * waiting.length)];
       const layer = document.getElementById('complainLayer');
       layer.innerHTML = `
         <div class="anim-complain px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-black shadow-lg border border-white/40 whitespace-nowrap">
-          😤 ${waitCust.name}: "너무 오래 걸려요! (-${penalty}점)"
+          😤 ${angryCust.name} 외 ${waiting.length}명 대기: "너무 느려요! (-${penalty}점)"
         </div>
       `;
       setTimeout(() => { layer.innerHTML = ''; }, 1900);
@@ -1362,10 +1445,12 @@
     function updateWaitUI() {
       const panel = document.getElementById('waitPanel');
       if (state.phase === 'explore' || state.phase === 'blend') {
-        const waitCust = waitingCustomer();
+        const waiting = getWaitingCustomers();
         panel.classList.remove('hidden');
-        document.getElementById('waitPokeImg').src = SPRITES[waitCust.id];
-        document.getElementById('waitName').textContent = waitCust.name;
+        document.getElementById('waitQueueIcons').innerHTML = waiting.map(c =>
+          `<img src="${SPRITES[c.id]}" alt="${c.name}" class="w-7 h-7 object-contain rounded-full bg-black/50 border border-white/25" />`
+        ).join('') + `<span class="ml-2 text-xs font-bold text-slate-200 whitespace-nowrap">대기 ${waiting.length}명</span>`;
+
         const pct = Math.max(0, Math.round((state.waitRemaining / state.waitMaxSec) * 100));
         const bar = document.getElementById('waitBar');
         bar.style.width = `${pct}%`;
@@ -1433,16 +1518,10 @@
       }
     }
 
-    function getCupBonus() {
-      if (state.equippedCup === 'cup_gold') return 140;
-      if (state.equippedCup === 'cup_crystal') return 60;
-      return 0;
-    }
-
     function getCupStyle() {
-      if (state.equippedCup === 'cup_gold') return 'border-amber-300 shadow-[0_0_25px_rgba(250,204,21,0.85)]';
-      if (state.equippedCup === 'cup_crystal') return 'border-sky-300 shadow-[0_0_20px_rgba(56,189,248,0.65)]';
-      return 'border-white';
+      return state.perks.has('perk_cup')
+        ? 'border-amber-300 shadow-[0_0_25px_rgba(250,204,21,0.85)]'
+        : 'border-white';
     }
 
     function completeOrder() {
@@ -1450,20 +1529,70 @@
       stop3DLoop();
       const cust = currentCustomer();
       const speedTip = state.waitRemaining > 14 ? 50 : state.waitRemaining > 0 ? 20 : 0;
-      const cupBonus = getCupBonus();
-      const earned = cust.basePrice + speedTip + cupBonus;
+      const cupBonus = state.perks.has('perk_cup') ? 80 : 0;
+      const lvBonus = (state.level - 1) * 30;
+      const earned = cust.basePrice + speedTip + cupBonus + lvBonus;
 
       state.coins += earned;
-      state.reputation = Math.min(100, state.reputation + (state.waitRemaining > 0 ? 8 : 2));
-      state.lastEarned = { total: earned, base: cust.basePrice, tip: speedTip, cup: cupBonus };
+      state.reputation = Math.min(100, state.reputation + (state.waitRemaining > 0 ? 10 : 3));
+      state.lastEarned = { total: earned, base: cust.basePrice + lvBonus, tip: speedTip, cup: cupBonus };
       state.orderLocked = false;
       state.completedDex.add(cust.id);
       state.phase = 'done';
       state.bannerOverride = null;
-      writeSave();
 
+      // Check Level-Up threshold!
+      const goal = getLevelCfg().nextGoal;
+      if (state.coins >= goal && state.level < 4) {
+        state.level += 1;
+        state.pendingLevelUp = true;
+      }
+
+      writeSave();
       playTone(523, 0.12, 'triangle', 784);
       setTimeout(() => playTone(784, 0.24, 'triangle', 1046), 120);
+      render();
+
+      if (state.pendingLevelUp) {
+        setTimeout(() => showLevelUpModal(), 550);
+      }
+    }
+
+    function showLevelUpModal() {
+      state.pendingLevelUp = false;
+      const cfg = getLevelCfg();
+      document.getElementById('lvUpTitle').textContent = `🎉 LEVEL ${state.level} 달성! (${cfg.label})`;
+      document.getElementById('lvUpSub').textContent = `모은 수익으로 가게와 지우를 업그레이드할 보상을 하나 선택하세요!`;
+
+      const available = LEVEL_REWARDS.filter(r => !state.perks.has(r.id));
+      const choices = available.length > 0 ? available.slice(0, 3) : LEVEL_REWARDS.slice(0, 3);
+
+      document.getElementById('lvUpChoices').innerHTML = choices.map(r => `
+        <button onclick="selectLevelReward('${r.id}')" class="w-full text-left flex items-center gap-3 p-3.5 rounded-xl bg-[var(--background)] border-2 border-[var(--border)] hover:border-amber-400 active:scale-[0.99] transition cursor-pointer">
+          <span class="text-3xl shrink-0">${r.icon}</span>
+          <div class="min-w-0 flex-1">
+            <div class="text-sm font-black text-amber-400">${r.name}</div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${r.desc}</div>
+          </div>
+          <span class="text-xs font-black px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 whitespace-nowrap shrink-0">선택!</span>
+        </button>
+      `).join('');
+
+      document.getElementById('lvUpDifficultyNote').textContent =
+        `🔥 Lv.${state.level} 난이도 상승: 대기 손님 ${cfg.waitingCount}명 · 필요 재료 ${cfg.fruitCount}개 · 움직이는 3D 과일 등장!`;
+
+      document.getElementById('levelUpModal').classList.remove('hidden');
+      playTone(660, 0.14, 'triangle', 990);
+      setTimeout(() => playTone(990, 0.24, 'triangle', 1320), 140);
+    }
+
+    function selectLevelReward(perkId) {
+      state.perks.add(perkId);
+      writeSave();
+      document.getElementById('levelUpModal').classList.add('hidden');
+      const perk = LEVEL_REWARDS.find(r => r.id === perkId);
+      playTone(740, 0.16, 'triangle', 1100);
+      setBanner(`🏆 [${perk ? perk.name : '보상'}] 해금 완료! 더 강력해진 지우로 도전해요!`);
       render();
     }
 
@@ -1475,6 +1604,7 @@
       }
       stop3DLoop();
       state.customerIndex = (state.customerIndex + 1) % CUSTOMERS.length;
+      state.currentNeeds = computeOrderNeeds(currentCustomer());
       state.collected = [];
       state.blendSteps = 0;
       playDoorBell();
@@ -1483,6 +1613,7 @@
     }
 
     function startCurrentOrder() {
+      state.currentNeeds = computeOrderNeeds(currentCustomer());
       state.orderLocked = true;
       state.collected = [];
       state.blendSteps = 0;
@@ -1490,14 +1621,15 @@
       state.bannerOverride = null;
       playTone(520, 0.14, 'triangle', 720);
       startOrderTimer();
-      spawn3DFruits();
+      spawnHidden3DFruits();
       start3DLoop();
-      setBanner('🕹️ 방향키·조이스틱으로 지우를 움직여 3D 재료를 채집하세요!');
+      setBanner('🧭 레이더의 황금빛 신호를 향해 지우를 걸어가게 해 숨은 과일을 찾으세요!');
       render();
     }
 
     function nextCustomerAfterDone() {
       state.customerIndex = (state.customerIndex + 1) % CUSTOMERS.length;
+      state.currentNeeds = computeOrderNeeds(currentCustomer());
       state.collected = [];
       state.blendSteps = 0;
       state.bannerOverride = null;
@@ -1516,16 +1648,13 @@
       render();
     }
 
-    // Shop & Menu Modals
-    function openShop() { document.getElementById('shopModal').classList.remove('hidden'); renderShop(); }
-    function closeShop() { document.getElementById('shopModal').classList.add('hidden'); }
-
     function openMenuModal() {
       document.getElementById('menuModal').classList.remove('hidden');
       const list = document.getElementById('menuList');
       list.innerHTML = CUSTOMERS.map(c => {
         const done = state.completedDex.has(c.id);
-        const ingTags = c.needs.map(id => `<span class="px-2 py-0.5 rounded-full bg-[var(--secondary)] text-xs font-bold whitespace-nowrap">${INGREDIENTS[id].emoji} ${INGREDIENTS[id].name}</span>`).join('');
+        const needs = computeOrderNeeds(c);
+        const ingTags = needs.map(id => `<span class="px-2 py-0.5 rounded-full bg-[var(--secondary)] text-xs font-bold whitespace-nowrap">${INGREDIENTS[id].emoji} ${INGREDIENTS[id].name}</span>`).join('');
         return `
           <div class="flex items-center gap-3 p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]">
             <img src="${SPRITES[c.id]}" alt="${c.name}" class="w-14 h-14 object-contain shrink-0" />
@@ -1533,7 +1662,7 @@
               <div class="flex items-center justify-between gap-2">
                 <span class="text-sm font-black truncate">${c.recipeName}</span>
                 <span class="text-xs font-black px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 ${done ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/15 text-amber-400'}">
-                  ${done ? '도감 완성 ✓' : `💰 ${c.basePrice + getCupBonus()}원`}
+                  ${done ? '도감 완성 ✓' : `💰 ${c.basePrice + (state.perks.has('perk_cup') ? 80 : 0)}원`}
                 </span>
               </div>
               <div class="text-xs text-[var(--muted-foreground)]">단골 손님: ${c.name}</div>
@@ -1545,83 +1674,33 @@
     }
     function closeMenuModal() { document.getElementById('menuModal').classList.add('hidden'); }
 
-    function buyItem(itemId) {
-      const item = SHOP_ITEMS.find(i => i.id === itemId);
-      if (!item) return;
-      if (state.owned.has(itemId)) {
-        if (item.type === 'cup') {
-          state.equippedCup = itemId;
-          writeSave();
-          playTone(580, 0.12, 'triangle', 740);
-          renderShop();
-          render();
-        }
-        return;
-      }
-      if (state.coins < item.price) {
-        playTone(200, 0.14, 'sawtooth');
-        setBanner(`💰 코인이 부족해요! 주스를 더 팔아 ${item.price}원을 모아 보세요!`);
-        return;
-      }
-      state.coins -= item.price;
-      state.owned.add(itemId);
-      if (item.type === 'cup') state.equippedCup = itemId;
-      writeSave();
-      playTone(620, 0.14, 'triangle', 980);
-      setBanner(`🛍️ ${item.name} 구매 완료! 가게에 바로 적용됐어요!`);
-      renderShop();
-      render();
-    }
-
-    function renderShop() {
-      document.getElementById('shopCoinBadge').textContent = `💰 ${state.coins}원`;
-      const list = document.getElementById('shopList');
-      list.innerHTML = SHOP_ITEMS.map(item => {
-        const owned = state.owned.has(item.id);
-        const equipped = item.type === 'cup' && state.equippedCup === item.id;
-        const canAfford = state.coins >= item.price;
-        let btnHtml = '';
-        if (equipped) {
-          btnHtml = `<span class="text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-500 whitespace-nowrap">장착 중 ✓</span>`;
-        } else if (owned && item.type === 'cup') {
-          btnHtml = `<button onclick="buyItem('${item.id}')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] whitespace-nowrap">장착하기</button>`;
-        } else if (owned) {
-          btnHtml = `<span class="text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-500 whitespace-nowrap">적용됨 ✓</span>`;
-        } else {
-          btnHtml = `<button onclick="buyItem('${item.id}')" class="text-xs font-bold px-3 py-1.5 rounded-lg whitespace-nowrap ${canAfford ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--secondary)] text-[var(--muted-foreground)] opacity-70'}">💰 ${item.price}원</button>`;
-        }
-        return `
-          <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]">
-            <div class="min-w-0">
-              <div class="text-sm font-bold">${item.name}</div>
-              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${item.desc}</div>
-            </div>
-            <div class="shrink-0">${btnHtml}</div>
-          </div>
-        `;
-      }).join('');
-    }
-
     function updateHud() {
-      document.getElementById('coinText').textContent = `${state.coins}원`;
+      const cfg = getLevelCfg();
+      const prevGoal = state.level > 1 ? LEVEL_CONFIG[state.level - 1].nextGoal : 0;
+      const lvPct = Math.min(100, Math.max(0, Math.round(((state.coins - prevGoal) / (cfg.nextGoal - prevGoal)) * 100)));
+
+      document.getElementById('levelChip').textContent = `Lv.${state.level}`;
+      document.getElementById('coinText').textContent = `${state.coins}/${cfg.nextGoal}원`;
+      document.getElementById('lvBar').style.width = `${lvPct}%`;
       document.getElementById('repText').textContent = state.reputation;
       document.getElementById('repBar').style.width = `${state.reputation}%`;
       document.getElementById('repBar').className = `h-full transition-all duration-300 ${
         state.reputation > 50 ? 'bg-emerald-500' : state.reputation > 25 ? 'bg-amber-400' : 'bg-rose-500'
       }`;
-      document.getElementById('dexChip').textContent = `도감 ${state.completedDex.size}/${CUSTOMERS.length}`;
       document.getElementById('muteBtn').textContent = state.muted ? '🔇' : '🔊';
 
-      const cupLabel = state.equippedCup === 'cup_gold' ? '🏆 황금 포켓볼 컵' : state.equippedCup === 'cup_crystal' ? '💎 크리스탈 컵' : '🥤 기본 컵';
-      document.getElementById('cupBadge').textContent = cupLabel;
+      const perkBox = document.getElementById('perkBadges');
+      if (state.perks.size === 0) {
+        perkBox.innerHTML = `<span class="px-2 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--muted-foreground)] font-semibold whitespace-nowrap">🏆 ${cfg.nextGoal}원 달성 시 Lv.${state.level + 1} 업그레이드!</span>`;
+      } else {
+        perkBox.innerHTML = Array.from(state.perks).map(id => {
+          const r = LEVEL_REWARDS.find(x => x.id === id);
+          return r ? `<span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-400/35 font-bold whitespace-nowrap">${r.icon} ${r.name.split(' ')[0]}</span>` : '';
+        }).join('');
+      }
 
-      const hasGarland = state.owned.has('deco_garland');
-      const hasPlant = state.owned.has('deco_plant');
-      const decoCount = (hasGarland ? 1 : 0) + (hasPlant ? 1 : 0);
-      document.getElementById('decoCountBadge').textContent = `🎀 장식 ${decoCount}개`;
-
+      const hasGarland = state.perks.has('perk_cup');
       document.getElementById('topGarlandLayer').classList.toggle('hidden', !hasGarland);
-      document.getElementById('sideDecoLayer').classList.toggle('hidden', !hasPlant);
       document.getElementById('stageTopHud').style.top = hasGarland ? '26px' : '12px';
     }
 
@@ -1629,20 +1708,20 @@
       const cust = currentCustomer();
       const recipeStrip = document.getElementById('recipeStrip');
       if (state.phase === 'title') {
-        recipeStrip.innerHTML = `<span class="font-bold text-xs text-[var(--muted-foreground)]">🎮 지우가 걸어 다니며 3D 재료를 모으는 AR 포켓몬 주스 가게!</span>`;
+        recipeStrip.innerHTML = `<span class="font-bold text-xs text-[var(--muted-foreground)]">🎮 숨은 3D 과일을 찾아 타이밍 캐치! 수익으로 레벨업하세요!</span>`;
         return;
       }
-      const chips = cust.needs.map(id => {
+      const chips = state.currentNeeds.map(id => {
         const ing = INGREDIENTS[id];
         const got = state.collected.includes(id);
         return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-bold whitespace-nowrap ${
           got ? 'bg-emerald-500/15 border-emerald-500/40' : 'bg-[var(--secondary)] border-[var(--border)]'
-        }">${got ? '✅' : '⬜'} ${ing.emoji} ${ing.name}</span>`;
+        }">${got ? '✅' : '⬜'} <img src="${ing.img}" alt="${ing.name}" class="w-4 h-4 object-contain" /></span>`;
       }).join('');
       recipeStrip.innerHTML = `<span class="font-black text-xs whitespace-nowrap">${cust.name} 주문:</span> ${chips}`;
 
       const progressBadge = document.getElementById('exploreProgressText');
-      if (progressBadge) progressBadge.textContent = `🎒 모은 재료 ${state.collected.length} / ${cust.needs.length}`;
+      if (progressBadge) progressBadge.textContent = `🎒 모은 재료 ${state.collected.length} / ${state.currentNeeds.length}`;
     }
 
     function render() {
@@ -1652,6 +1731,7 @@
       renderRecipeStrip();
 
       const cust = currentCustomer();
+      const cfg = getLevelCfg();
       const phasePill = document.getElementById('phasePill');
       const lockPill = document.getElementById('lockPill');
       const otherBtn = document.getElementById('otherCustBtn');
@@ -1660,11 +1740,11 @@
       const walkControls = document.getElementById('walkControls');
 
       if (state.orderLocked) {
-        lockPill.textContent = '🔒 한 손님 집중 모드';
+        lockPill.textContent = `🔒 집중 모드 · Lv.${state.level}`;
         lockPill.className = 'inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-600/95 text-white w-fit shadow whitespace-nowrap';
         otherBtn.textContent = '🔒 다른 손님 대기';
       } else {
-        lockPill.textContent = '🔓 손님 입장 가능';
+        lockPill.textContent = `🔓 Lv.${state.level} ${cfg.label}`;
         lockPill.className = 'inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-600/95 text-white w-fit shadow whitespace-nowrap';
         otherBtn.textContent = '🚪 다른 손님';
       }
@@ -1673,11 +1753,11 @@
 
       // TITLE
       if (state.phase === 'title') {
-        phasePill.textContent = '🍹 지우의 AR 주스 가게 v3';
+        phasePill.textContent = '🍹 지우의 AR 주스 가게 v4';
         stageContent.innerHTML = `
           <div class="anim-pop flex flex-col items-center text-center gap-3 max-w-md pointer-events-auto">
             <div class="px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-black shadow">
-              ⚡ v3 · 3D 지우 워킹 AR 탐험
+              🧭 v4 · 숨은 3D 과일 탐색 &amp; 타이밍 캐치
             </div>
             <h1 class="text-2xl sm:text-3xl font-black text-white drop-shadow-[0_3px_10px_rgba(0,0,0,0.85)]">
               지우의 AR 포켓몬 주스 가게
@@ -1687,8 +1767,8 @@
               <img src="${SPRITES.pikachu}" alt="피카츄" class="poke-real w-24 h-24 sm:w-28 sm:h-28 object-contain -ml-3" />
             </div>
             <div class="bg-black/75 backdrop-blur-md text-white px-4 py-2 rounded-2xl text-xs sm:text-sm font-semibold border border-white/20 leading-relaxed">
-              지우가 직접 걸어 다니며 실제 카메라 위 3D 과일을 채집하고,<br/>
-              <span class="text-amber-300 font-black">아이언테일 · 100만볼트</span>로 주스를 만들어 가게를 키워요!
+              레이더로 숨은 3D 과일을 찾아 <span class="text-amber-300 font-black">타이밍 볼 캐치!</span><br/>
+              수익이 모이면 레벨업하고, 더 많은 손님 도전에 맞서 보세요!
             </div>
           </div>
         `;
@@ -1732,10 +1812,10 @@
       // STORY ORDER + MENU CARD
       else if (state.phase === 'story_order') {
         phasePill.textContent = '📋 1단계: 주문 & 메뉴 확인';
-        const price = cust.basePrice + getCupBonus();
-        const ingCards = cust.needs.map(id => {
+        const price = cust.basePrice + (state.level - 1) * 30 + (state.perks.has('perk_cup') ? 80 : 0);
+        const ingCards = state.currentNeeds.map(id => {
           const ing = INGREDIENTS[id];
-          return `<div class="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-50 text-slate-900 text-xs font-black border border-amber-300 whitespace-nowrap">${ing.emoji} ${ing.name}</div>`;
+          return `<div class="flex items-center justify-center p-1.5 rounded-xl bg-amber-50 border border-amber-300 shadow-sm"><img src="${ing.img}" alt="${ing.name}" class="w-9 h-9 object-contain" /></div>`;
         }).join('');
 
         stageContent.innerHTML = `
@@ -1744,10 +1824,13 @@
               <img src="${SPRITES[cust.id]}" alt="${cust.name}" class="anim-hop poke-real w-24 h-24 sm:w-28 sm:h-28 object-contain shrink-0" />
               <div class="anim-pop flex-1 rounded-2xl bg-white/95 text-slate-900 p-2.5 shadow-xl border-2 border-amber-400 text-left space-y-1.5">
                 <div class="flex items-center justify-between gap-1">
-                  <span class="text-xs font-black text-amber-600 whitespace-nowrap">📋 오늘의 주문 메뉴</span>
+                  <span class="text-xs font-black text-amber-600 whitespace-nowrap">📋 Lv.${state.level} 주문 메뉴</span>
                   <span class="text-xs font-black px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 whitespace-nowrap">💰 ${price}원</span>
                 </div>
-                <div class="text-sm font-black leading-tight">${cust.recipeName}</div>
+                <div class="flex items-center gap-2">
+                  <img src="${cust.juiceImg}" alt="${cust.recipeName}" class="w-11 h-11 object-contain shrink-0" />
+                  <div class="text-sm font-black leading-tight">${cust.recipeName}</div>
+                </div>
                 <div class="flex flex-wrap items-center gap-1.5 pt-0.5">${ingCards}</div>
               </div>
             </div>
@@ -1759,23 +1842,23 @@
         `;
         actionRow.innerHTML = `
           <button onclick="startCurrentOrder()" class="w-full py-2.5 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-black shadow hover:opacity-95 active:scale-[0.99] transition whitespace-nowrap">
-            🚀 주문 받기! 3D 지우 AR 재료 탐험 출발!
+            🚀 주문 받기! 지우와 숨은 재료 찾으러 출발!
           </button>
         `;
       }
 
-      // PHASE 2: 3D OVER-THE-SHOULDER WALKING ASH OVER LIVE CAMERA!
+      // PHASE 2: 3D WALKING RADAR EXPLORATION + TIMING RING CATCH
       else if (state.phase === 'explore') {
-        phasePill.textContent = '🕹️ 2단계: 3D 지우 AR 탐험';
+        phasePill.textContent = '🧭 2단계: 숨은 3D 과일 탐색';
         stageContent.innerHTML = '';
         document.getElementById('sideOrderImg').src = SPRITES[cust.id];
         document.getElementById('sideOrderLabel').textContent = `${cust.name} 대기`;
         actionRow.innerHTML = `
-          <button onclick="spawn3DFruits(); setBanner('🔍 새로운 3D 재료들을 다시 배치했어요!')" class="flex-1 py-2.5 px-3 rounded-xl border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs sm:text-sm font-bold hover:opacity-90 transition whitespace-nowrap">
-            🔍 주변 다시 스캔
+          <button onclick="spawnHidden3DFruits(); setBanner('📡 레이더를 다시 스캔해 숨은 과일을 재배치했어요!')" class="flex-1 py-2.5 px-3 rounded-xl border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs sm:text-sm font-bold hover:opacity-90 transition whitespace-nowrap">
+            📡 레이더 재스캔
           </button>
           <div id="exploreProgressText" class="flex-1 py-2.5 px-3 rounded-xl bg-[var(--primary)]/15 border border-[var(--primary)]/40 text-center text-xs sm:text-sm font-black whitespace-nowrap">
-            🎒 모은 재료 ${state.collected.length} / ${cust.needs.length}
+            🎒 모은 재료 ${state.collected.length} / ${state.currentNeeds.length}
           </div>
         `;
       }
@@ -1784,7 +1867,7 @@
       else if (state.phase === 'blend') {
         const hits = requiredBlendHits();
         const pct = Math.round((state.blendSteps / hits) * 100);
-        const emojis = cust.needs.map(id => INGREDIENTS[id].emoji).join(' + ');
+        const fruitImgs = state.currentNeeds.map(id => `<img src="${INGREDIENTS[id].img}" alt="" class="w-9 h-9 object-contain drop-shadow" />`).join('');
         phasePill.textContent = `🍹 3단계: 기술 요리 (${state.blendSteps}/${hits})`;
         stageContent.innerHTML = `
           <div class="anim-pop flex flex-col items-center justify-center gap-3">
@@ -1792,7 +1875,7 @@
               <img src="${SPRITES.ash}" alt="지우" class="poke-real w-24 h-24 sm:w-28 sm:h-28 object-contain" />
               <div id="blenderCup" class="relative w-24 h-28 sm:w-28 sm:h-32 rounded-b-3xl rounded-t-xl border-4 ${getCupStyle()} bg-white/30 backdrop-blur-md overflow-hidden flex flex-col items-center justify-end">
                 <div class="w-full transition-all duration-300" style="height:${Math.max(24, pct)}%; background: linear-gradient(180deg, ${cust.juiceAccent}, ${cust.juiceColor});"></div>
-                <div class="absolute inset-0 flex items-center justify-center text-2xl sm:text-3xl drop-shadow">${emojis}</div>
+                <div class="absolute inset-0 flex flex-wrap items-center justify-center gap-0.5 p-1">${fruitImgs}</div>
               </div>
               <img src="${SPRITES.pikachu}" alt="피카츄" class="poke-real w-20 h-20 sm:w-24 sm:h-24 object-contain" />
             </div>
@@ -1814,6 +1897,7 @@
       // PHASE 4: DONE
       else if (state.phase === 'done') {
         const earn = state.lastEarned || { total: cust.basePrice, base: cust.basePrice, tip: 0, cup: 0 };
+        const remainToLv = Math.max(0, getLevelCfg().nextGoal - state.coins);
         phasePill.textContent = '🎉 4단계: 주스 완성!';
         stageContent.innerHTML = `
           <div class="anim-pop flex flex-col items-center text-center gap-2 max-w-sm pointer-events-auto">
@@ -1822,25 +1906,21 @@
             </div>
             <div class="flex items-center justify-center gap-4">
               <img src="${SPRITES[cust.id]}" alt="${cust.name}" class="anim-hop poke-real w-28 h-28 sm:w-32 sm:h-32 object-contain" />
-              <div class="w-20 h-24 rounded-b-3xl rounded-t-xl border-4 ${getCupStyle()} flex items-center justify-center text-3xl" style="background: linear-gradient(180deg, ${cust.juiceAccent}, ${cust.juiceColor});">
-                🍹
-              </div>
+              <img src="${cust.juiceImg}" alt="${cust.recipeName}" class="anim-pop poke-real w-24 h-28 sm:w-28 sm:h-32 object-contain" />
             </div>
             <div class="bg-black/80 text-white px-4 py-2 rounded-2xl text-xs font-bold space-y-0.5 border border-white/20">
               <div class="text-amber-300 text-sm font-black whitespace-nowrap">💰 +${earn.total}원 획득!</div>
               <div class="flex flex-wrap items-center justify-center gap-1.5">
                 <span class="whitespace-nowrap">기본 ${earn.base}원</span>
                 ${earn.tip ? `<span class="whitespace-nowrap">+ ⚡ 팁 ${earn.tip}원</span>` : ''}
-                ${earn.cup ? `<span class="whitespace-nowrap">+ 🥤 컵 ${earn.cup}원</span>` : ''}
+                ${earn.cup ? `<span class="whitespace-nowrap">+ 🏆 황금컵 ${earn.cup}원</span>` : ''}
               </div>
+              <div class="text-sky-300 pt-0.5">${state.level < 4 ? `다음 Lv.${state.level + 1}까지 ${remainToLv}원 남았어요!` : '👑 최고 마스터 레벨 달성!'}</div>
             </div>
           </div>
         `;
         actionRow.innerHTML = `
-          <button onclick="openShop()" class="py-2.5 px-3.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs sm:text-sm font-bold hover:opacity-90 transition whitespace-nowrap">
-            🛍️ 상점 가기
-          </button>
-          <button onclick="nextCustomerAfterDone()" class="flex-1 py-2.5 px-3.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-black shadow hover:opacity-95 transition whitespace-nowrap">
+          <button onclick="nextCustomerAfterDone()" class="w-full py-2.5 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-black shadow hover:opacity-95 transition whitespace-nowrap">
             🚪 다음 손님 맞이하기!
           </button>
         `;
@@ -1852,8 +1932,8 @@
         stageContent.innerHTML = `
           <div class="anim-pop flex flex-col items-center text-center gap-2.5 bg-black/85 text-white p-5 rounded-2xl border border-rose-400/60 max-w-sm">
             <div class="text-3xl">😤💔</div>
-            <div class="text-base font-black">뒷손님 항의로 평판이 0점이 되었어요!</div>
-            <div class="text-xs text-slate-300 leading-relaxed">상점에서 장식과 터보 믹서기를 업그레이드하면 손님들이 훨씬 여유 있게 기다려 줘요.</div>
+            <div class="text-base font-black">대기 손님 항의로 평판이 0점이 되었어요!</div>
+            <div class="text-xs text-slate-300 leading-relaxed">레이더의 황금빛 신호를 보고 빠르게 과일을 찾아 타이밍에 맞춰 볼을 던져 보세요!</div>
           </div>
         `;
         actionRow.innerHTML = `
