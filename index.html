@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>🍹 지우의 AR 포켓몬 주스 가게 v7</title>
+  <title>🍹 지우의 AR 포켓몬 주스 가게 v8</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
   <style>
@@ -241,16 +241,16 @@
           </span>
         </div>
 
-        <!-- Bottom-Left Touch D-Pad (Visible in Seated Mode!) -->
-        <div id="dpadBox" class="pointer-events-auto absolute bottom-12 left-3 grid grid-cols-3 gap-1 w-[114px] h-[114px]">
+        <!-- Bottom-Left Touch D-Pad (Large & Thumb-Friendly in Seated Mode!) -->
+        <div id="dpadBox" class="pointer-events-auto absolute bottom-12 left-3 grid grid-cols-3 gap-1.5 w-[168px] h-[168px] sm:w-[192px] sm:h-[192px]">
           <div></div>
-          <button data-dir="up" class="dpad-btn rounded-xl bg-black/65 border border-white/30 text-white text-base font-black flex items-center justify-center active:bg-amber-400 active:text-slate-950 shadow">▲</button>
+          <button data-dir="up" aria-label="위로 이동" class="dpad-btn rounded-2xl bg-slate-950/75 backdrop-blur-md border-2 border-white/45 text-white text-2xl sm:text-3xl font-black flex items-center justify-center active:bg-amber-400 active:text-slate-950 active:scale-95 shadow-xl transition">▲</button>
           <div></div>
-          <button data-dir="left" class="dpad-btn rounded-xl bg-black/65 border border-white/30 text-white text-base font-black flex items-center justify-center active:bg-amber-400 active:text-slate-950 shadow">◀</button>
-          <div class="rounded-full bg-black/45 border border-white/20 flex items-center justify-center text-xs text-white/80 font-bold">이동</div>
-          <button data-dir="right" class="dpad-btn rounded-xl bg-black/65 border border-white/30 text-white text-base font-black flex items-center justify-center active:bg-amber-400 active:text-slate-950 shadow">▶</button>
+          <button data-dir="left" aria-label="왼쪽 이동" class="dpad-btn rounded-2xl bg-slate-950/75 backdrop-blur-md border-2 border-white/45 text-white text-2xl sm:text-3xl font-black flex items-center justify-center active:bg-amber-400 active:text-slate-950 active:scale-95 shadow-xl transition">◀</button>
+          <div class="rounded-full bg-black/55 border border-white/25 flex items-center justify-center text-xs sm:text-sm text-amber-300 font-black shadow">이동</div>
+          <button data-dir="right" aria-label="오른쪽 이동" class="dpad-btn rounded-2xl bg-slate-950/75 backdrop-blur-md border-2 border-white/45 text-white text-2xl sm:text-3xl font-black flex items-center justify-center active:bg-amber-400 active:text-slate-950 active:scale-95 shadow-xl transition">▶</button>
           <div></div>
-          <button data-dir="down" class="dpad-btn rounded-xl bg-black/65 border border-white/30 text-white text-base font-black flex items-center justify-center active:bg-amber-400 active:text-slate-950 shadow">▼</button>
+          <button data-dir="down" aria-label="아래로 이동" class="dpad-btn rounded-2xl bg-slate-950/75 backdrop-blur-md border-2 border-white/45 text-white text-2xl sm:text-3xl font-black flex items-center justify-center active:bg-amber-400 active:text-slate-950 active:scale-95 shadow-xl transition">▼</button>
           <div></div>
         </div>
 
@@ -281,11 +281,11 @@
             id="throwBallBtn"
             onclick="attemptTimingCatch()"
             aria-label="타이밍 볼 던지기"
-            class="w-16 h-16 rounded-full drop-shadow-[0_8px_16px_rgba(0,0,0,0.65)] flex items-center justify-center active:scale-90 transition cursor-pointer bg-transparent p-0 border-0"
+            class="w-20 h-20 sm:w-24 sm:h-24 rounded-full drop-shadow-[0_8px_16px_rgba(0,0,0,0.65)] flex items-center justify-center active:scale-90 transition cursor-pointer bg-transparent p-0 border-0"
           >
-            <img src="./assets/pokeball_3d.png" alt="3D 몬스터볼" class="w-16 h-16 object-contain pointer-events-none" />
+            <img src="./assets/pokeball_3d.png" alt="3D 몬스터볼" class="w-20 h-20 sm:w-24 sm:h-24 object-contain pointer-events-none" />
           </button>
-          <span id="throwBtnLabel" class="px-2 py-0.5 rounded-full bg-black/75 text-amber-300 text-xs font-black whitespace-nowrap">🎯 타이밍 캐치!</span>
+          <span id="throwBtnLabel" class="px-2.5 py-0.5 rounded-full bg-black/80 text-amber-300 text-xs font-black whitespace-nowrap border border-amber-400/40">🎯 타이밍 캐치!</span>
         </div>
       </div>
 
@@ -344,7 +344,7 @@
   <div id="menuModal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3">
     <div class="w-full max-w-lg rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-2xl overflow-hidden">
       <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--border)]">
-        <span class="text-sm sm:text-base font-black">📋 주스 메뉴판 &amp; 도감</span>
+        <span id="menuModalTitle" class="text-sm sm:text-base font-black">📋 주스 메뉴판 &amp; 손님 도감</span>
         <button onclick="closeMenuModal()" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] whitespace-nowrap shrink-0">닫기 ✕</button>
       </div>
       <div id="menuList" class="p-3.5 space-y-2.5 max-h-[65vh] overflow-y-auto"></div>
@@ -363,7 +363,16 @@
       mewtwo: "./assets/mewtwo_ar.png",
       squirtle: "./assets/squirtle_ar.png",
       eevee: "./assets/eevee_ar.png",
-      charmander: "./assets/charmander_ar.png"
+      charmander: "./assets/charmander_ar.png",
+      bulbasaur: "./assets/bulbasaur_ar.png",
+      lotad: "./assets/lotad_ar.png",
+      gengar: "./assets/gengar_ar.png",
+      snorlax: "./assets/snorlax.png",
+      charizard: "./assets/charizard.png",
+      dragonite: "./assets/dragonite.png",
+      gyarados: "./assets/gyarados.png",
+      manectric: "./assets/manectric.png",
+      rayquaza: "./assets/rayquaza.png"
     };
 
     const SAVE_KEY = 'ian_ar_juice_tycoon_v4';
@@ -492,6 +501,30 @@
         juiceAccent: '#fb923c'
       },
       {
+        id: 'bulbasaur',
+        name: '이상해씨',
+        recipeName: '덩굴채찍 수박 레몬 에이드',
+        storyLine: '씨~ 이상해씨! 햇볕을 듬뿍 쬐고 왔더니 시원한 게 당겨요! 덩굴채찍 수박 레몬 에이드 주세요!',
+        baseNeeds: ['watermelon', 'lemon', 'apple', 'orange'],
+        recipeSteps: [{ skill: 'irontail', count: 2 }, { skill: 'watergun', count: 2 }, { skill: 'icewind', count: 2 }],
+        basePrice: 170,
+        juiceImg: './assets/juice_yellow.png',
+        juiceColor: '#84cc16',
+        juiceAccent: '#fde047'
+      },
+      {
+        id: 'lotad',
+        name: '🌿 연꽃몬',
+        recipeName: '연꽃잎 시원 포도 수박 쿨러',
+        storyLine: '연꽃~ 연꽃! 머리 위 연꽃잎이 촉촉해지게 시원한 포도 수박 쿨러 한 잔 만들어 주세요!',
+        baseNeeds: ['grape', 'watermelon', 'cherry', 'apple'],
+        recipeSteps: [{ skill: 'watergun', count: 3 }, { skill: 'icewind', count: 2 }, { skill: 'swift', count: 1 }],
+        basePrice: 180,
+        juiceImg: './assets/juice_purple.png',
+        juiceColor: '#38bdf8',
+        juiceAccent: '#a855f7'
+      },
+      {
         id: 'squirtle',
         name: '꼬부기',
         recipeName: '물대포 포도 베리 쿨러',
@@ -510,7 +543,7 @@
         storyLine: '이브이~! 달콤하고 부드러운 주스가 먹고 싶어요! 눈꽃 딸기 체리 스무디 한 잔 부탁해요!',
         baseNeeds: ['strawberry', 'cherry', 'banana', 'apple'],
         recipeSteps: [{ skill: 'irontail', count: 2 }, { skill: 'swift', count: 3 }, { skill: 'icewind', count: 2 }],
-        basePrice: 200,
+        basePrice: 190,
         juiceImg: './assets/juice_red.png',
         juiceColor: '#f43f5e',
         juiceAccent: '#fb7185'
@@ -522,10 +555,82 @@
         storyLine: '파이파이! 꼬리 불꽃이 활활 타오르게 짜릿한 불꽃 수박 망고 에이드 한 잔 주세요!',
         baseNeeds: ['watermelon', 'mango', 'orange', 'strawberry'],
         recipeSteps: [{ skill: 'irontail', count: 3 }, { skill: 'ember', count: 2 }, { skill: 'watergun', count: 2 }],
-        basePrice: 220,
+        basePrice: 200,
         juiceImg: './assets/juice_red.png',
         juiceColor: '#ef4444',
         juiceAccent: '#f59e0b'
+      },
+      {
+        id: 'snorlax',
+        name: '💤 잠만보',
+        recipeName: '꿀잠 바나나 딸기 대왕 스무디',
+        storyLine: '잠~만보~! 낮잠 자고 일어났더니 배가 꼬르륵해요! 달콤하고 든든한 바나나 딸기 대왕 스무디 주세요!',
+        baseNeeds: ['banana', 'strawberry', 'mango', 'apple'],
+        recipeSteps: [{ skill: 'irontail', count: 3 }, { skill: 'swift', count: 3 }, { skill: 'icewind', count: 2 }],
+        basePrice: 240,
+        juiceImg: './assets/juice_red.png',
+        juiceColor: '#fb7185',
+        juiceAccent: '#fde047'
+      },
+      {
+        id: 'gengar',
+        name: '👻 팬텀',
+        recipeName: '섀도볼 보라 포도 체리 주스',
+        storyLine: '케케케! 밤새 장난치느라 목이 칼칼해! 새콤달콤 신비로운 섀도볼 포도 체리 주스 한 잔 내놔!',
+        baseNeeds: ['grape', 'cherry', 'strawberry', 'lemon'],
+        recipeSteps: [{ skill: 'psychic', count: 2 }, { skill: 'irontail', count: 2 }, { skill: 'icewind', count: 3 }],
+        basePrice: 250,
+        juiceImg: './assets/juice_purple.png',
+        juiceColor: '#7e22ce',
+        juiceAccent: '#e879f9'
+      },
+      {
+        id: 'manectric',
+        name: '⚡ 썬더볼트',
+        recipeName: '번개 레몬 오렌지 스파크 주스',
+        storyLine: '크르르~! 초원 위를 번개처럼 달리고 왔어! 찌릿찌릿 상큼한 번개 레몬 오렌지 주스 한 잔 부탁해!',
+        baseNeeds: ['lemon', 'orange', 'mango', 'banana'],
+        recipeSteps: [{ skill: 'thunderbolt', count: 3 }, { skill: 'irontail', count: 2 }, { skill: 'icewind', count: 2 }],
+        basePrice: 260,
+        juiceImg: './assets/juice_yellow.png',
+        juiceColor: '#eab308',
+        juiceAccent: '#38bdf8'
+      },
+      {
+        id: 'gyarados',
+        name: '🌊 갸라도스',
+        recipeName: '하이드로펌프 수박 포도 슬러시',
+        storyLine: '크아아앙! 거친 파도를 가르며 왔더니 갈증이 폭발한다! 얼음처럼 시원한 수박 포도 슬러시를 다오!',
+        baseNeeds: ['watermelon', 'grape', 'orange', 'lemon'],
+        recipeSteps: [{ skill: 'watergun', count: 3 }, { skill: 'icewind', count: 3 }, { skill: 'irontail', count: 2 }],
+        basePrice: 280,
+        juiceImg: './assets/juice_purple.png',
+        juiceColor: '#0284c7',
+        juiceAccent: '#818cf8'
+      },
+      {
+        id: 'charizard',
+        name: '🔥 리자몽',
+        recipeName: '화염방사 망고 체리 스페셜',
+        storyLine: '그르르…! 하늘을 날다 맛있는 주스 냄새를 맡고 내려왔어! 화끈하고 달콤한 망고 체리 스페셜 한 잔!',
+        baseNeeds: ['mango', 'cherry', 'apple', 'orange'],
+        recipeSteps: [{ skill: 'ember', count: 3 }, { skill: 'irontail', count: 2 }, { skill: 'swift', count: 2 }],
+        basePrice: 300,
+        juiceImg: './assets/juice_red.png',
+        juiceColor: '#ea580c',
+        juiceAccent: '#fbbf24'
+      },
+      {
+        id: 'dragonite',
+        name: '🐉 망나뇽',
+        recipeName: '하늘 망고 바나나 허니 주스',
+        storyLine: '망나~뇽! 바다 건너 편지를 배달하고 들렀어요! 부드럽고 달콤한 망고 바나나 허니 주스 부탁드려요!',
+        baseNeeds: ['mango', 'banana', 'orange', 'strawberry'],
+        recipeSteps: [{ skill: 'swift', count: 3 }, { skill: 'thunderbolt', count: 2 }, { skill: 'icewind', count: 2 }],
+        basePrice: 320,
+        juiceImg: './assets/juice_yellow.png',
+        juiceColor: '#f59e0b',
+        juiceAccent: '#fde68a'
       },
       {
         id: 'pikachu_shiny',
@@ -538,6 +643,18 @@
         juiceImg: './assets/juice_yellow.png',
         juiceColor: '#facc15',
         juiceAccent: '#f43f5e'
+      },
+      {
+        id: 'rayquaza',
+        name: '🐉 전설의 레쿠쟈',
+        recipeName: '화룡점정 에메랄드 레몬 주스',
+        storyLine: '쿠오오오! 구름 위 성층권에서 이 맛집 소문을 듣고 내려왔다! 짜릿한 에메랄드 레몬 주스를 대접하라!',
+        baseNeeds: ['lemon', 'watermelon', 'apple', 'mango'],
+        recipeSteps: [{ skill: 'swift', count: 3 }, { skill: 'icewind', count: 3 }, { skill: 'thunderbolt', count: 2 }],
+        basePrice: 400,
+        juiceImg: './assets/juice_yellow.png',
+        juiceColor: '#10b981',
+        juiceAccent: '#facc15'
       },
       {
         id: 'mewtwo',
@@ -556,6 +673,7 @@
     const state = {
       phase: 'title',
       customerIndex: 0,
+      customerDeck: [],   // Shuffled non-repeating queue of 15 diverse Pokemon customers!
       orderLocked: false,
       currentNeeds: ['mango', 'orange'],
       collected: [],
@@ -1434,7 +1552,8 @@
       state.completedDex = new Set();
       state.perks = new Set();
       state.fridge = {};
-      state.customerIndex = 0;
+      state.customerDeck = [];
+      state.customerIndex = drawNextCustomerIndex();
       state.orderLocked = false;
       state.phase = 'title';
       closeMenuModal();
@@ -1450,12 +1569,40 @@
       } catch (e) {}
     }
 
-    function currentCustomer() { return CUSTOMERS[state.customerIndex]; }
+    function ensureCustomerDeck(avoidIdx = -1) {
+      if (state.customerDeck.length >= 5) return;
+      const bag = CUSTOMERS.map((_, idx) => idx);
+      for (let i = bag.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [bag[i], bag[j]] = [bag[j], bag[i]];
+      }
+      // Avoid immediate back-to-back duplicate at the boundary of deck refill
+      const lastInDeck = state.customerDeck.length > 0 ? state.customerDeck[state.customerDeck.length - 1] : avoidIdx;
+      if (bag.length > 1 && bag[0] === lastInDeck) {
+        [bag[0], bag[bag.length - 1]] = [bag[bag.length - 1], bag[0]];
+      }
+      state.customerDeck.push(...bag);
+    }
+
+    function drawNextCustomerIndex() {
+      ensureCustomerDeck(state.customerIndex);
+      let nextIdx = state.customerDeck.shift();
+      if (nextIdx === state.customerIndex && state.customerDeck.length > 0) {
+        state.customerDeck.push(nextIdx);
+        nextIdx = state.customerDeck.shift();
+      }
+      ensureCustomerDeck(nextIdx);
+      return nextIdx;
+    }
+
+    function currentCustomer() { return CUSTOMERS[state.customerIndex] || CUSTOMERS[0]; }
     function getWaitingCustomers() {
+      ensureCustomerDeck(state.customerIndex);
       const n = getLevelCfg().waitingCount;
       const arr = [];
-      for (let i = 1; i <= n; i++) {
-        arr.push(CUSTOMERS[(state.customerIndex + i) % CUSTOMERS.length]);
+      for (let i = 0; i < n; i++) {
+        const idx = state.customerDeck[i];
+        arr.push(CUSTOMERS[idx !== undefined ? idx : (state.customerIndex + i + 1) % CUSTOMERS.length]);
       }
       return arr;
     }
@@ -1597,6 +1744,7 @@
         state.moveMode = 'seated';
         updateMoveModeUI();
       }
+      state.customerIndex = drawNextCustomerIndex();
       state.currentNeeds = computeOrderNeeds(currentCustomer());
       playDoorBell();
       state.phase = 'story_welcome';
@@ -1861,7 +2009,7 @@
         return;
       }
       stop3DLoop();
-      state.customerIndex = (state.customerIndex + 1) % CUSTOMERS.length;
+      state.customerIndex = drawNextCustomerIndex();
       state.currentNeeds = computeOrderNeeds(currentCustomer());
       state.collected = [];
       state.blendSteps = 0;
@@ -1917,7 +2065,7 @@
     }
 
     function nextCustomerAfterDone() {
-      state.customerIndex = (state.customerIndex + 1) % CUSTOMERS.length;
+      state.customerIndex = drawNextCustomerIndex();
       state.currentNeeds = computeOrderNeeds(currentCustomer());
       state.collected = [];
       state.blendSteps = 0;
@@ -1962,6 +2110,8 @@
 
     function openMenuModal() {
       document.getElementById('menuModal').classList.remove('hidden');
+      const titleEl = document.getElementById('menuModalTitle');
+      if (titleEl) titleEl.textContent = `📋 주스 메뉴판 & 손님 도감 (${state.completedDex.size}/${CUSTOMERS.length})`;
       const list = document.getElementById('menuList');
       list.innerHTML = CUSTOMERS.map(c => {
         const done = state.completedDex.has(c.id);
@@ -2071,7 +2221,7 @@
 
       // TITLE
       if (state.phase === 'title') {
-        phasePill.textContent = '🍹 지우의 AR 주스 가게 v6';
+        phasePill.textContent = '🍹 지우의 AR 주스 가게 v8';
         stageContent.innerHTML = `
           <div class="anim-pop flex flex-col items-center text-center gap-3 max-w-md pointer-events-auto">
             <div class="px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-black shadow">
@@ -2281,6 +2431,8 @@
     }
 
     loadSave();
+    ensureCustomerDeck();
+    state.customerIndex = drawNextCustomerIndex();
     setupHubLink();
     bindWalkControls();
     render();
